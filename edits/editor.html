@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edit Studio</title>
+<meta name="theme-color" content="#030718">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/edits/editor.css">
+</head>
+<body>
+
+<!-- Sign-in: the editor is for allow-listed Clerk accounts only (uploads are checked server-side too). -->
+<div id="lock">
+  <div class="lock-card">
+    <h1>Edit Studio</h1>
+    <p class="sub">Sign in to make custom edits for Spicy Lyrics.</p>
+    <div id="clerkSignIn"></div>
+    <div id="authSetup" class="banner" hidden></div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand">Edit Studio</div>
+    <label class="track">
+      <span>Spotify track</span>
+      <input id="trackInput" placeholder="Paste a Spotify link or track id" spellcheck="false" autocomplete="off">
+    </label>
+    <div class="track-name" id="trackName">No track yet</div>
+    <div class="spacer"></div>
+    <button class="btn" data-cmd="new" title="Start a new edit">New</button>
+    <button class="btn" data-cmd="open" title="Open an uploaded edit or a draft">Open</button>
+    <button class="btn" data-cmd="audio" title="Load the song's audio (stays on this computer)">Audio</button>
+    <button class="btn" data-cmd="lyrics" title="Load synced lyrics: LRC, TTML or SRT">Lyrics</button>
+    <button class="btn" data-cmd="import" title="Load an edit from a JSON file">Import</button>
+    <button class="btn" data-cmd="export" title="Save the edit as a JSON file">Export</button>
+    <button class="btn primary" data-cmd="upload" title="Upload to ruytha.dev for Spicy Lyrics">Upload</button>
+    <div id="userButton"></div>
+    <input type="file" id="audioFile" accept="audio/*" hidden>
+    <input type="file" id="lyricsFile" accept=".lrc,.ttml,.xml,.srt,.vtt,.txt" hidden>
+    <input type="file" id="jsonFile" accept=".json,application/json" hidden>
+  </header>
+
+  <main class="work">
+    <section class="preview-pane">
+      <div class="preview" id="preview"></div>
+      <div class="transport">
+        <button class="icon" data-cmd="start" aria-label="Go to start" title="Go to start (Home)">⏮</button>
+        <button class="icon main" data-cmd="play" id="playBtn" aria-label="Play" title="Play / pause (Space)">▶</button>
+        <span class="time" id="timeNow">0:00.00</span>
+        <span class="time faint">/</span>
+        <span class="time faint" id="timeEnd">0:00</span>
+        <div class="spacer"></div>
+        <label class="mini">Speed
+          <select id="rate"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select>
+        </label>
+        <span class="status" id="status" aria-live="polite"></span>
+      </div>
+    </section>
+    <aside class="inspector" id="inspector"></aside>
+  </main>
+
+  <section class="timeline">
+    <div class="tl-tools">
+      <button class="btn small" data-cmd="addText" title="Add text at the playhead (T)">+ Text</button>
+      <button class="btn small" data-cmd="addEffect" title="Add a flash at the playhead (F)">+ Effect</button>
+      <button class="btn small" data-cmd="addBg" title="Add a background at the playhead">+ Background</button>
+      <button class="btn small" data-cmd="split" title="Split the selected text at the playhead (S)">Split</button>
+      <button class="btn small" data-cmd="undo" title="Undo (Ctrl+Z)">Undo</button>
+      <button class="btn small" data-cmd="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+      <div class="spacer"></div>
+      <span class="hint">While playing: F flash · H shake · P punch · R RGB · I invert · B blur · O strobe</span>
+      <label class="mini">Zoom <input type="range" id="zoom" min="20" max="600" value="90"></label>
+    </div>
+    <div class="tl-body" id="tlBody">
+      <div class="tl-heads" id="tlHeads"></div>
+      <div class="tl-scroll" id="tlScroll">
+        <div class="tl-inner" id="tlInner">
+          <div class="tl-ruler" id="tlRuler"></div>
+          <div class="tl-rows" id="tlRows"></div>
+          <div class="tl-playhead" id="playhead"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<dialog id="openDialog">
+  <form method="dialog">
+    <h2>Open an edit</h2>
+    <div id="openList" class="open-list">Loading…</div>
+    <div class="row end"><button class="btn">Close</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="/edits/editor.js"></script>
+</body>
+</html>
