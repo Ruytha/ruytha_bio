@@ -55,6 +55,69 @@
   --star: rgba(255, 210, 235, 0.6);
 }
 
+/* Christmas theme: switched on from the admin panel (assets/xmas.js adds .xmas). Holly red, pine green, gold and snow. */
+:root.xmas {
+  --ground: #07150f;
+  --ink: #f6faf4;
+  --muted: #b7ccba;
+  --glass: rgba(190, 255, 215, 0.07);
+  --glass-2: rgba(190, 255, 215, 0.13);
+  --edge: rgba(205, 255, 225, 0.17);
+  --pink: #ff8f95;
+  --blue: #bfe6ff;
+  --lilac: #f4dcb4;
+  --mint: #92e6b2;
+  --lemon: #ffe28a;
+  --peach: #ffc9a0;
+  --hot: #ff6f78;
+  --cool: #86e3a8;
+  --sky-a: rgba(40, 175, 95, 0.22);
+  --sky-b: rgba(255, 85, 95, 0.14);
+  --star: rgba(255, 255, 255, 0.7);
+}
+/* the name's letters go snow-white, through pine green, to holly red (same trick femboy mode uses) */
+.xmas .name span:nth-child(1) { --c: #ffffff; }
+.xmas .name span:nth-child(2) { --c: #dcffe7; }
+.xmas .name span:nth-child(3) { --c: #a8f0c0; }
+.xmas .name span:nth-child(4) { --c: #7fe0a4; }
+.xmas .name span:nth-child(5) { --c: #ffa0a6; }
+.xmas .name span:nth-child(6) { --c: #ff6f78; }
+.xmas .spark { color: var(--lemon); }
+.xmas .spark::before { content: "❄"; }
+.xmas .s2 { color: var(--blue); }
+.xmas .s3 { color: var(--hot); }
+/* a Santa hat on the avatar */
+.xmas .me::after {
+  content: ""; position: absolute; z-index: 2; top: -17%; left: 3%; width: 46%; aspect-ratio: 6 / 5; rotate: -16deg;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100'%3E%3Cpath d='M14 76C22 30 62 6 102 14c-12 12-6 30 6 52z' fill='%23e63946'/%3E%3Cpath d='M8 68q52 24 104-4l5 20q-56 30-114 4z' fill='%23fff'/%3E%3Ccircle cx='103' cy='14' r='12' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); pointer-events: none;
+}
+/* a string of lights along the top edge */
+.xmas body::after {
+  content: ""; position: fixed; z-index: 60; inset: 0 0 auto 0; height: 12px; pointer-events: none;
+  background:
+    radial-gradient(circle at 10px 6px, #ff5a64 0 3.5px, transparent 4.5px) 0 0 / 80px 12px,
+    radial-gradient(circle at 30px 6px, #ffe28a 0 3.5px, transparent 4.5px) 0 0 / 80px 12px,
+    radial-gradient(circle at 50px 6px, #6fe3a0 0 3.5px, transparent 4.5px) 0 0 / 80px 12px,
+    radial-gradient(circle at 70px 6px, #8fd0ff 0 3.5px, transparent 4.5px) 0 0 / 80px 12px;
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.45)); animation: xmas-twinkle 2.6s ease-in-out infinite alternate;
+}
+@keyframes xmas-twinkle { from { opacity: 0.55; } to { opacity: 1; } }
+/* snow, drawn by assets/xmas.js */
+.snow { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.snow i {
+  position: absolute; top: -12px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: #fff; opacity: var(--o); animation: xmas-fall var(--d) linear var(--delay) infinite;
+}
+@keyframes xmas-fall {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(var(--drift), 105vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snow { display: none; }
+  .xmas body::after { animation: none; }
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 html { overflow-x: clip; scroll-behavior: smooth; background: var(--ground); transition: background 0.6s; }
 body {

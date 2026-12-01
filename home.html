@@ -30,6 +30,8 @@
 <link rel="stylesheet" href="assets/lyrics.css">
 <!-- femboy mode is applied before first paint, so the page never flashes the wrong colours -->
 <script>try { if (localStorage.getItem('ruytha-femboy') === '1') document.documentElement.classList.add('femboy'); } catch (e) {}</script>
+<!-- the seasonal theme (switched from the admin panel) is applied before first paint too -->
+<script>try { if (localStorage.getItem('ruytha-theme') === 'christmas') document.documentElement.classList.add('xmas'); } catch (e) {}</script>
 </head>
 
 <body>
@@ -348,5 +350,6 @@
 <script src="assets/site.js" defer></script>
 <script src="assets/music-fx.js" defer></script>
 <script src="assets/presence.js" defer></script>
+<script src="assets/xmas.js" defer></script>
 </body>
 </html>
