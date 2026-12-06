@@ -3,6 +3,8 @@
  *   -> 200 video/webm   the album's Apple Music animated cover (square), as VP8 WebM
  *   -> 404 { found: false }   no animated cover, or the album isn't on Apple Music
  *   -> 403 / 429   not from Spotify, or too many new conversions
+ * Add &shape=tall for the tall (3:4) version, which fills the full-height stage beside the
+ * lyrics; albums without one get the square version.
  * Add &check=1 for a quick { found: true|false } without converting anything, so the
  * player knows whether to show a loading state.
  *
@@ -30,8 +32,10 @@ const path = require('node:path');
 // Vercel caps a function's response at 4.5 MB; the bitrate is picked to stay under this.
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_BITRATE = 1600 * 1000;
-// Apple's renditions go up to 1080x1080; the cover shows at about 500px.
+// Apple's renditions go up to 1080x1080; the cover shows at about 500px. The tall version
+// fills the page's full height, so it takes a larger rendition (830x1106).
 const MAX_SIDE = 768;
+const MAX_TALL_SIDE = 830;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
 
 const ONE_YEAR = 31536000;
@@ -56,6 +60,7 @@ module.exports = async function handler(req, res) {
   const album = clean(req.query.album);
   const upc = /^\d{8,14}$/.test(String(req.query.upc || '')) ? String(req.query.upc) : null;
   const country = /^[a-z]{2}$/i.test(String(req.query.country || '')) ? String(req.query.country).toLowerCase() : 'us';
+  const tall = req.query.shape === 'tall';
   if (!artist || !album) {
     res.status(400).json({ error: 'artist and album are required' });
     return;
@@ -63,7 +68,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const page = await findAlbumPage(artist, album, upc, country);
-    const master = page && (await findMotionPlaylist(page));
+    const master = page && (await findMotionPlaylist(page, tall));
     if (req.query.check) {
       // Albums rarely gain an animated cover; ask again tomorrow.
       res.setHeader('cache-control', `public, s-maxage=${ONE_DAY}`);
@@ -83,7 +88,7 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    const webm = await convert(await downloadVideo(master));
+    const webm = await convert(await downloadVideo(master.url, master.tall ? MAX_TALL_SIDE : MAX_SIDE));
     res.setHeader('content-type', 'video/webm');
     res.setHeader('cache-control', `public, max-age=${ONE_DAY}, s-maxage=${ONE_YEAR}, immutable`);
     res.status(200).send(webm);
@@ -175,17 +180,26 @@ async function overLimit(ip) {
   }
 }
 
-/** The master playlist of the album's square animated cover, or null. */
-async function findMotionPlaylist(pageUrl) {
+/**
+ * The master playlist of the album's animated cover, or null: the square version, or with
+ * `tall` the tall one when the album has it.
+ */
+async function findMotionPlaylist(pageUrl, tall) {
   const res = await fetch(pageUrl, { headers: { 'user-agent': UA } });
   if (!res.ok) throw new Error(`Apple Music page ${res.status}`);
   const html = (await res.text()).replace(/\\u002F/g, '/');
-  const match = html.match(/"motionDetailSquare":\{.*?"video":"(https:[^"]+?\.m3u8)"/s);
-  return match ? match[1] : null;
+  const find = (key) => {
+    const match = html.match(new RegExp(`"${key}":\\{.*?"video":"(https:[^"]+?\\.m3u8)"`, 's'));
+    return match ? match[1] : null;
+  };
+  const tallUrl = tall ? find('motionDetailTall') : null;
+  if (tallUrl) return { url: tallUrl, tall: true };
+  const squareUrl = find('motionDetailSquare');
+  return squareUrl ? { url: squareUrl, tall: false } : null;
 }
 
-/** Downloads the H.264 rendition closest to MAX_SIDE as one fragmented MP4. */
-async function downloadVideo(masterUrl) {
+/** Downloads the widest H.264 rendition up to `maxSide` wide as one fragmented MP4. */
+async function downloadVideo(masterUrl, maxSide) {
   const master = await text(masterUrl);
   const variants = [];
   const lines = master.split('\n');
@@ -202,7 +216,7 @@ async function downloadVideo(masterUrl) {
       url: new URL(lines[i + 1].trim(), masterUrl).href,
     });
   }
-  const fitting = variants.filter((v) => v.side <= MAX_SIDE);
+  const fitting = variants.filter((v) => v.side <= maxSide);
   const pick = (fitting.length ? fitting : variants).sort((a, b) => b.side - a.side || b.bandwidth - a.bandwidth)[0];
   if (!pick) throw new Error('No H.264 rendition');
 
