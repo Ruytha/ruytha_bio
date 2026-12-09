@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TikTok Wrapped · your year on TikTok, wrapped</title>
+<meta name="description" content="Drop in your TikTok data export and get a Wrapped of your year: how much you scrolled, your 3am habits, your top searches and your group chat MVP. It all runs in your browser and nothing gets uploaded.">
+<meta name="theme-color" content="#070b1f">
+<meta name="color-scheme" content="dark">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="TikTok Wrapped">
+<meta property="og:description" content="Your year on TikTok, wrapped. Upload your data export and see how bad it got. Runs in your browser, nothing gets uploaded.">
+<meta property="og:url" content="https://ruytha.dev/ttwrapped">
+<meta name="twitter:card" content="summary">
+
+<link rel="icon" href="/assets/img/favicon-64.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="/ttwrapped/wrapped.css">
+</head>
+
+<body>
+
+<!-- ============ the upload screen ============ -->
+<main class="home" id="home">
+  <header class="top">
+    <a class="back" href="/">← ruytha.dev</a>
+    <span class="chip">unofficial</span>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow">2026 · <span lang="ja">まとめ</span></p>
+    <h1>Your year on TikTok,<br><span class="grad">wrapped.</span></h1>
+    <p class="lede">Drop in your TikTok data export and get a Wrapped of your year: how much you scrolled, your 3am habits, your top searches and your group chat MVP.</p>
+  </section>
+
+  <section class="drop-wrap">
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" accept=".zip,.json,.txt,application/zip,application/json,text/plain" multiple hidden>
+      <span class="drop-icon" aria-hidden="true">⇪</span>
+      <span class="drop-title">Drop your TikTok data here</span>
+      <span class="drop-sub">the ZIP, or <code>user_data_tiktok.json</code> · tap to choose a file</span>
+    </label>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="or"><span>no data yet?</span></div>
+    <button class="btn-demo" id="demo" type="button">Try it with made-up data</button>
+  </section>
+
+  <section class="cards">
+    <article class="card">
+      <h2><span class="num">1</span> Get your data</h2>
+      <ol class="steps">
+        <li>In TikTok, go to your <b>Profile</b>, tap the <b>☰ menu</b>, then <b>Settings and privacy</b>.</li>
+        <li>Tap <b>Account</b>, then <b>Download your data</b>.</li>
+        <li>Pick <b>All data</b> and the <b>JSON</b> file format (TXT works too), then <b>Request data</b>.</li>
+        <li>TikTok takes a few hours to a few days. When it's ready, download the ZIP from the <b>Download data</b> tab.</li>
+        <li>Drop the ZIP up there. You don't need to unzip it.</li>
+      </ol>
+      <p class="fine">On a computer it's the same place: tiktok.com → Settings → Privacy → Download your data.</p>
+    </article>
+
+    <article class="card">
+      <h2><span class="num">2</span> It stays on your device</h2>
+      <p>Your export is opened and read right here in your browser. It never gets uploaded, there's no server reading it, and nothing is saved once you close the tab.</p>
+      <p>Your data has your watch history, searches and DMs in it, so don't send the ZIP to anyone, and don't put it into sites that upload it.</p>
+      <p class="fine">TikTok only keeps some history (like watch history) for a few months, so a Wrapped can only cover what's in your export.</p>
+    </article>
+  </section>
+
+  <footer class="foot">
+    <p>Made by <a href="/">Ruytha</a>. Not affiliated with, endorsed by or connected to TikTok or ByteDance.</p>
+  </footer>
+</main>
+
+<!-- ============ the story player ============ -->
+<div class="player" id="player" hidden>
+  <div class="stage">
+    <button class="nav" id="prevBtn" type="button" aria-label="Previous slide">‹</button>
+    <div class="story" id="story" role="region" aria-roledescription="story" aria-label="Your TikTok Wrapped">
+      <div class="bars" id="bars" aria-hidden="true"></div>
+      <div class="story-top">
+        <span class="story-tag">TikTok Wrapped <b id="storyYear">2026</b></span>
+        <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause">❚❚</button>
+        <button class="icon-btn" id="closeBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="slides" id="slides" aria-live="polite"></div>
+    </div>
+    <button class="nav" id="nextBtn" type="button" aria-label="Next slide">›</button>
+  </div>
+  <p class="player-hint">tap the sides to skip · hold to pause · ← → on a keyboard</p>
+</div>
+
+<script src="/ttwrapped/wrapped.js" defer></script>
+</body>
+</html>

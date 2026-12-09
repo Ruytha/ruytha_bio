@@ -36,6 +36,7 @@
     { "path": "/fm/api/spotify/sync", "schedule": "0 0 * * *" }
   ],
   "redirects": [
+    { "source": "/ttwraped", "destination": "/ttwrapped", "permanent": true },
     { "source": "/studios/toolkit", "destination": "/studios", "permanent": false },
     {
       "source": "/blog/posts/:path*",
