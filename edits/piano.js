@@ -13,6 +13,9 @@ let artist = '';
 let parts = [];
 /** Ticks per beat, or 0 for files timed in seconds (those can't be tap-synced). */
 let ppq = 0;
+/** The tempo the file starts at (0 for files timed in seconds), and how often it changes after. */
+let fileBpm = 0;
+let tempoChanges = 0;
 let fileName = '';
 
 function status(text, kind = '') {
@@ -122,7 +125,9 @@ function readMidi(buffer) {
       notes: g.notes.sort((x, y) => x[0] - y[0]),
       on: true,
     }));
-  return { parts: out, ppq };
+  // The tempo the file starts at, for the BPM field.
+  const startUs = ppq ? (marks.filter((m) => m.tick === 0).pop()?.us ?? 500000) : 0;
+  return { parts: out, ppq, bpm: startUs ? 60e6 / startUs : 0, tempoChanges: marks.filter((m) => m.tick > 0).length };
 }
 
 // ─── Track ───────────────────────────────────────────────────────────────────
@@ -169,6 +174,9 @@ async function loadFile(file) {
     if (!read.parts.length) throw new Error('No notes in this file');
     parts = read.parts;
     ppq = read.ppq;
+    fileBpm = read.bpm;
+    tempoChanges = read.tempoChanges;
+    $('#bpm').value = fileBpm ? +fileBpm.toFixed(1) : '';
     taps = [];
     $('#firstBeat').value = defaultFirstBeat();
     fileName = file.name;
@@ -351,8 +359,13 @@ function songTimeAtBeat(b) {
   return t[lo] + ((b - beats[lo]) / (beats[hi] - beats[lo])) * (t[hi] - t[lo]);
 }
 /** A note's start and length in song seconds: from the taps when there are enough, else the file's tempo. */
+/** How much the BPM field stretches the file: 1 at the file's own tempo, 2 at half of it. */
+function tempoScale() {
+  const want = Number($('#bpm').value);
+  return fileBpm && want > 0 ? fileBpm / want : 1;
+}
 function timeOf(n) {
-  if (!syncReady()) return [n[0], n[1]];
+  if (!syncReady()) { const k = tempoScale(); return [n[0] * k, n[1] * k]; }
   const start = songTimeAtBeat(n[4] / ppq);
   return [start, Math.max(0.02, songTimeAtBeat(n[5] / ppq) - start)];
 }
@@ -369,6 +382,13 @@ function renderTaps() {
   }
   if (!ppq && parts.length) text = 'This file is timed in seconds, so it can only be shifted with the offset.';
   $('#tapInfo').textContent = text;
+  const tapped = syncReady();
+  $('#bpm').disabled = tapped || !fileBpm;
+  $('#bpmInfo').textContent = !fileBpm
+    ? ''
+    : tapped
+      ? 'Set by your taps. Untick "Use taps" to set it here.'
+      : `The file plays at ${+fileBpm.toFixed(1)} BPM${tempoChanges ? `, then changes tempo ${tempoChanges} time${tempoChanges > 1 ? 's' : ''}; this scales all of it` : ''}.`;
   warpCache = null;
   drawOverview();
 }
@@ -406,46 +426,130 @@ $('#audioFile').addEventListener('change', (e) => {
   $('#audioName').textContent = file.name;
 });
 
-// Preview: the part played softly over the song, so you can hear whether it lines up.
+// Preview: the part played on a piano sound, over the song while it plays, or on its own.
 let ctx = null;
+let master = null;
+let pianoWave = null;
 let scheduledUntil = 0;
-const voices = [];
-function stopPreview() { voices.splice(0).forEach((o) => { try { o.stop(); } catch {} }); scheduledUntil = 0; }
-function schedulePreview() {
+/** Playing the notes alone: where in the part it started, and the audio clock then. */
+let solo = null;
+const voices = new Set();
+
+function audioOut() {
+  if (ctx) return;
+  ctx = new AudioContext();
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -18;
+  comp.ratio.value = 4;
+  master = ctx.createGain();
+  master.gain.value = 0.7;
+  master.connect(comp).connect(ctx.destination);
+  // A struck string: strong low partials that thin out quickly.
+  const imag = new Float32Array([0, 1, 0.5, 0.32, 0.2, 0.13, 0.09, 0.06, 0.04, 0.025, 0.015]);
+  pianoWave = ctx.createPeriodicWave(new Float32Array(imag.length), imag);
+}
+
+/** One piano note: two slightly detuned strings through a filter that closes as it rings. */
+function playNote(when, pitch, velocity, length) {
+  const freq = 440 * Math.pow(2, (pitch - 69) / 12);
+  const vel = velocity / 127;
+  // Low notes ring for seconds, high ones die away fast, even when held.
+  const ring = Math.max(0.7, 4.2 - (pitch - 28) * 0.055);
+  const end = when + Math.min(length, ring);
+  const release = 0.18;
+  const gain = ctx.createGain();
+  const peak = 0.09 * (0.35 + vel * 0.65);
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(peak, when + 0.004);
+  gain.gain.exponentialRampToValueAtTime(peak * 0.45, when + 0.25);
+  gain.gain.exponentialRampToValueAtTime(peak * 0.02, when + ring);
+  gain.gain.setTargetAtTime(0.0001, end, release / 4);
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  const bright = Math.min(12000, freq * (4 + vel * 8));
+  filter.frequency.setValueAtTime(bright, when);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.5, 300), when + ring);
+  filter.Q.value = 0.4;
+  filter.connect(gain).connect(master);
+  const stopAt = end + release + 0.05;
+  for (const detune of [-3, 3]) {
+    const osc = ctx.createOscillator();
+    osc.setPeriodicWave(pianoWave);
+    osc.frequency.value = freq;
+    osc.detune.value = detune;
+    osc.connect(filter);
+    osc.start(when);
+    osc.stop(stopAt);
+    voices.add(osc);
+    osc.onended = () => voices.delete(osc);
+  }
+}
+
+function stopPreview() {
+  voices.forEach((o) => { try { o.stop(); } catch {} });
+  voices.clear();
+  scheduledUntil = 0;
+}
+
+/** The part's clock: the song while it plays, else the notes playing alone, else nothing. */
+function clock() {
   const audio = $('#songAudio');
-  if (!$('#previewNotes').checked || !audio.src || audio.paused || !parts.length) return;
-  ctx ||= new AudioContext();
-  const now = audio.currentTime;
-  const ahead = now + 0.35;
-  const from = Math.max(now, scheduledUntil);
+  if (audio.src && !audio.paused) return $('#previewNotes').checked ? { now: audio.currentTime, rate: audio.playbackRate } : null;
+  if (solo) return { now: solo.from + (ctx.currentTime - solo.at), rate: 1 };
+  return null;
+}
+
+function schedulePreview() {
+  if (!parts.length) return;
+  const c = clock();
+  if (!c) return;
+  audioOut();
+  const ahead = c.now + 0.35;
+  const from = Math.max(c.now, scheduledUntil);
   const off = offsetSec();
+  let last = 0;
   parts.forEach((p) => {
     if (!p.on) return;
     for (const n of p.notes) {
       const [t, d] = timeOf(n);
       const at = t + off;
+      last = Math.max(last, at + d);
       if (at < from || at >= ahead) continue;
-      const when = ctx.currentTime + (at - now) / audio.playbackRate;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = 440 * Math.pow(2, (n[2] - 69) / 12);
-      const len = Math.min(d, 1.5) / audio.playbackRate;
-      gain.gain.setValueAtTime(0, when);
-      gain.gain.linearRampToValueAtTime(0.05 * (n[3] / 127 + 0.3), when + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0005, when + Math.max(0.08, len));
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(when);
-      osc.stop(when + Math.max(0.1, len) + 0.05);
-      voices.push(osc);
-      osc.onended = () => voices.splice(voices.indexOf(osc), 1);
+      playNote(ctx.currentTime + Math.max(0, at - c.now) / c.rate, n[2], n[3], d / c.rate);
     }
   });
   scheduledUntil = ahead;
+  if (solo) {
+    $('#soloTime').textContent = fmt(Math.max(0, c.now));
+    if (c.now > last + 1) stopSolo();
+  }
 }
 setInterval(schedulePreview, 100);
+
+function stopSolo() {
+  solo = null;
+  stopPreview();
+  $('#soloBtn').textContent = '▶ Play notes';
+}
+$('#soloBtn').addEventListener('click', async () => {
+  if (solo) { stopSolo(); return; }
+  if (!parts.length) return;
+  audioOut();
+  await ctx.resume();
+  $('#songAudio').pause();
+  stopPreview();
+  // From where the song is, or a second before the first note.
+  const audio = $('#songAudio');
+  const first = firstNoteRaw();
+  const start = audio.src && audio.currentTime > 0 ? audio.currentTime : Math.max(0, (first ? timeOf(first)[0] + offsetSec() : 0) - 1);
+  solo = { from: start, at: ctx.currentTime };
+  $('#soloBtn').textContent = '■ Stop';
+});
+$('#songAudio').addEventListener('play', () => { if (solo) stopSolo(); audioOut(); ctx.resume(); });
 ['pause', 'seeking', 'ratechange'].forEach((ev) => $('#songAudio').addEventListener(ev, stopPreview));
 $('#previewNotes').addEventListener('change', stopPreview);
+$('#bpm').addEventListener('input', () => { stopPreview(); drawOverview(); });
+$('#bpmReset').addEventListener('click', () => { if (!fileBpm) return; $('#bpm').value = +fileBpm.toFixed(1); stopPreview(); drawOverview(); });
 
 // ─── Upload ──────────────────────────────────────────────────────────────────
 

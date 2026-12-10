@@ -85,7 +85,7 @@
 
     <section class="card" id="partsCard" hidden>
       <h2>Parts</h2>
-      <p class="note">Untick a part to leave it out. The first two are coloured as the right and left hand in Spotify.</p>
+      <p class="note">Untick a part to leave it out. The first two are coloured as the right and left hand in Spotify; a file with only one part is split at middle C into the two hands.</p>
       <div class="parts" id="parts"></div>
     </section>
 
@@ -104,8 +104,17 @@
         <label class="mini">First tap is MIDI beat <input type="number" id="firstBeat" min="1" step="1" value="1" style="width:70px"></label>
         <label class="mini"><input type="checkbox" id="useTaps" checked> Use taps</label>
         <label class="mini"><input type="checkbox" id="previewNotes" checked> Play notes over the song</label>
+        <button class="btn small" id="soloBtn" type="button" title="Hear the part on its own, without the song">▶ Play notes</button>
+        <span class="mini" id="soloTime"></span>
       </div>
       <p class="note" id="tapInfo" style="margin:8px 0 0">No taps yet</p>
+      <h2 style="margin-top:16px">Tempo</h2>
+      <p class="note">Without taps, the part plays at this speed. Use it when the file's tempo is right but its speed isn't.</p>
+      <div class="offset">
+        <label class="mini">Tempo <input type="number" id="bpm" step="0.1" min="20" max="400"> BPM</label>
+        <button class="btn small" id="bpmReset" type="button">File's tempo</button>
+        <span class="mini" id="bpmInfo"></span>
+      </div>
       <h2 style="margin-top:16px">Fine-tune</h2>
       <p class="note">Shift every note. Positive starts the notes later.</p>
       <div class="offset">
