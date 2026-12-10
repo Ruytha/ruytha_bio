@@ -9,8 +9,10 @@ let clerk = null;
 let trackId = '';
 let title = '';
 let artist = '';
-/** The file as read: parts [{ name, notes: [[t, d, pitch, vel]], on }]. */
+/** The file as read: parts [{ name, notes: [[t, d, pitch, vel, onTick, offTick]], on }]. */
 let parts = [];
+/** Ticks per beat, or 0 for files timed in seconds (those can't be tap-synced). */
+let ppq = 0;
 let fileName = '';
 
 function status(text, kind = '') {
@@ -108,18 +110,19 @@ function readMidi(buffer) {
     const key = n.track + ':' + n.channel;
     if (!groups.has(key)) groups.set(key, { track: n.track, channel: n.channel, notes: [] });
     const t0 = toSeconds(n.on);
-    groups.get(key).notes.push([t0, Math.max(0.02, toSeconds(n.off) - t0), n.pitch, n.vel]);
+    groups.get(key).notes.push([t0, Math.max(0.02, toSeconds(n.off) - t0), n.pitch, n.vel, n.on, n.off]);
   }
   const multiChannel = new Set();
   const seen = new Map();
   for (const g of groups.values()) { if (seen.has(g.track)) multiChannel.add(g.track); seen.set(g.track, true); }
-  return [...groups.values()]
+  const out = [...groups.values()]
     .sort((x, y) => x.track - y.track || x.channel - y.channel)
     .map((g) => ({
       name: (names[g.track] || `Track ${g.track + 1}`) + (multiChannel.has(g.track) ? ` · ch ${g.channel + 1}` : ''),
       notes: g.notes.sort((x, y) => x[0] - y[0]),
       on: true,
     }));
+  return { parts: out, ppq };
 }
 
 // ─── Track ───────────────────────────────────────────────────────────────────
@@ -163,8 +166,11 @@ async function loadFile(file) {
   if (!file) return;
   try {
     const read = readMidi(await file.arrayBuffer());
-    if (!read.length) throw new Error('No notes in this file');
-    parts = read;
+    if (!read.parts.length) throw new Error('No notes in this file');
+    parts = read.parts;
+    ppq = read.ppq;
+    taps = [];
+    $('#firstBeat').value = defaultFirstBeat();
     fileName = file.name;
     $('#offset').value = 0;
     render();
@@ -183,7 +189,7 @@ function offsetSec() {
   const v = Number($('#offset').value);
   return Number.isFinite(v) ? v / 1000 : 0;
 }
-$('#offset').addEventListener('input', drawOverview);
+$('#offset').addEventListener('input', () => { stopPreview(); drawOverview(); });
 document.querySelectorAll('[data-nudge]').forEach((b) => b.addEventListener('click', () => {
   $('#offset').value = Math.round(Number($('#offset').value || 0) + Number(b.dataset.nudge));
   drawOverview();
@@ -194,10 +200,15 @@ $('#alignFirst').addEventListener('click', () => {
   const answer = prompt('Where does the first note fall in the song? (seconds, e.g. 12.4)');
   const at = Number(answer);
   if (!answer || !Number.isFinite(at)) return;
-  $('#offset').value = Math.round((at - first) * 1000);
+  $('#offset').value = Math.round((at - (syncReady() ? timeOf(firstNoteRaw())[0] : first)) * 1000);
   drawOverview();
 });
 
+function firstNoteRaw() {
+  let best = null;
+  for (const p of parts) if (p.on && p.notes.length && (!best || p.notes[0][0] < best[0])) best = p.notes[0];
+  return best;
+}
 function firstNote() {
   let first = null;
   for (const p of parts) if (p.on && p.notes.length && (first === null || p.notes[0][0] < first)) first = p.notes[0][0];
@@ -236,7 +247,7 @@ function render() {
     row.querySelector('input[type=text]').addEventListener('input', (e) => { p.name = e.target.value; });
     list.append(row);
   });
-  drawOverview();
+  renderTaps();
 }
 /** A part's index among the parts that are kept: its colour in Spotify. */
 function shownIndex(i) {
@@ -258,7 +269,7 @@ function drawOverview() {
   if (!notes.length) return;
   const off = offsetSec();
   let lo = 127, hi = 0, end = 0;
-  for (const n of notes) { lo = Math.min(lo, n[2]); hi = Math.max(hi, n[2]); end = Math.max(end, n[0] + n[1] + off); }
+  for (const n of notes) { const [t, d] = timeOf(n); lo = Math.min(lo, n[2]); hi = Math.max(hi, n[2]); end = Math.max(end, t + d + off); }
   end = Math.max(end, 1);
   const rows = hi - lo + 1;
   const rowH = (h - 20) / rows;
@@ -273,12 +284,168 @@ function drawOverview() {
   kept.forEach((p, i) => {
     g.fillStyle = PART_COLORS[i % PART_COLORS.length];
     for (const n of p.notes) {
-      const x = ((n[0] + off) / end) * w;
-      g.fillRect(x, (hi - n[2]) * rowH, Math.max(1, (n[1] / end) * w), Math.max(1, rowH - 0.5));
+      const [t, d] = timeOf(n);
+      const x = ((t + off) / end) * w;
+      g.fillRect(x, (hi - n[2]) * rowH, Math.max(1, (d / end) * w), Math.max(1, rowH - 0.5));
     }
   });
+  // The taps, as ticks along the bottom.
+  g.fillStyle = 'rgba(255,255,255,.8)';
+  for (const t of usableTaps()) g.fillRect(((t + off) / end) * w, h - 22, 1.5, 6);
 }
 window.addEventListener('resize', drawOverview);
+
+// ─── Tap-along sync ──────────────────────────────────────────────────────────
+// A MIDI file keeps its own tempo, the recording doesn't. Tapping along to the song's beats
+// while it plays gives the song time of each beat; every note is then placed by where it
+// falls between the two taps around it, so the part follows the recording all the way
+// through, not only at the first note.
+
+/** Song times (s) of the taps, in order. */
+let taps = [];
+let audioUrl = '';
+
+function beatStep() { return Number($('#tapEvery').value) || 1; }
+/** The beat the first note falls on, counted from 1. */
+function defaultFirstBeat() {
+  if (!ppq) return 1;
+  let first = Infinity;
+  for (const p of parts) for (const n of p.notes) first = Math.min(first, n[4]);
+  return Number.isFinite(first) ? Math.floor(first / ppq) + 1 : 1;
+}
+function syncReady() { return ppq > 0 && usableTaps().length >= 2; }
+function usableTaps() { return $('#useTaps')?.checked === false ? [] : taps; }
+
+/** Taps evened out a little: each is pulled toward the straight line through its neighbours. */
+function smoothedTaps() {
+  const t = usableTaps();
+  if (t.length < 5) return t.slice();
+  return t.map((v, i) => {
+    const lo = Math.max(0, i - 2), hi = Math.min(t.length - 1, i + 2);
+    let sx = 0, sy = 0, sxx = 0, sxy = 0, n = 0;
+    for (let j = lo; j <= hi; j++) { sx += j; sy += t[j]; sxx += j * j; sxy += j * t[j]; n++; }
+    const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+    const fit = (sy - slope * sx) / n + slope * i;
+    return v * 0.5 + fit * 0.5;
+  });
+}
+
+let warpCache = null;
+function warp() {
+  const key = taps.join(',') + '|' + beatStep() + '|' + $('#firstBeat').value + '|' + $('#useTaps').checked;
+  if (warpCache?.key === key) return warpCache;
+  const t = smoothedTaps();
+  const first = (Number($('#firstBeat').value) || 1) - 1;
+  const beats = t.map((_, i) => first + i * beatStep());
+  warpCache = { key, t, beats };
+  return warpCache;
+}
+/** Song time of a position in beats, between the taps around it, or carried on past the ends. */
+function songTimeAtBeat(b) {
+  const { t, beats } = warp();
+  const n = t.length;
+  if (b <= beats[0]) { const per = (t[Math.min(n - 1, 3)] - t[0]) / (beats[Math.min(n - 1, 3)] - beats[0]); return t[0] + (b - beats[0]) * per; }
+  if (b >= beats[n - 1]) { const k = Math.max(0, n - 4); const per = (t[n - 1] - t[k]) / (beats[n - 1] - beats[k]); return t[n - 1] + (b - beats[n - 1]) * per; }
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (beats[mid] <= b) lo = mid; else hi = mid; }
+  return t[lo] + ((b - beats[lo]) / (beats[hi] - beats[lo])) * (t[hi] - t[lo]);
+}
+/** A note's start and length in song seconds: from the taps when there are enough, else the file's tempo. */
+function timeOf(n) {
+  if (!syncReady()) return [n[0], n[1]];
+  const start = songTimeAtBeat(n[4] / ppq);
+  return [start, Math.max(0.02, songTimeAtBeat(n[5] / ppq) - start)];
+}
+
+function renderTaps() {
+  const t = taps;
+  let text = t.length ? `${t.length} taps` : 'No taps yet';
+  if (t.length >= 3) {
+    const gaps = t.slice(1).map((v, i) => v - t[i]).sort((a, b) => a - b);
+    const median = gaps[gaps.length >> 1];
+    text += ` · about ${Math.round((60 / median) * beatStep())} BPM`;
+    const odd = t.slice(1).filter((v, i) => { const g = v - t[i]; return g < median * 0.6 || g > median * 1.6; }).length;
+    if (odd) text += ` · ${odd} uneven gap${odd > 1 ? 's' : ''}: a missed or extra tap? Clear and try again`;
+  }
+  if (!ppq && parts.length) text = 'This file is timed in seconds, so it can only be shifted with the offset.';
+  $('#tapInfo').textContent = text;
+  warpCache = null;
+  drawOverview();
+}
+
+function tap() {
+  const audio = $('#songAudio');
+  if (!audio.src || audio.paused) { status('Play the song first, then tap on the beat', 'err'); return; }
+  const now = audio.currentTime;
+  // Taps go in song order; tapping again after a seek replaces what came after it.
+  taps = taps.filter((v) => v < now - 0.05);
+  taps.push(now);
+  const btn = $('#tapBtn');
+  btn.classList.add('hit');
+  setTimeout(() => btn.classList.remove('hit'), 90);
+  renderTaps();
+}
+$('#tapBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 't' || e.repeat || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  if ($('#app').hidden || !parts.length) return;
+  e.preventDefault();
+  tap();
+});
+$('#clearTaps').addEventListener('click', () => { taps = []; renderTaps(); });
+$('#tapEvery').addEventListener('change', renderTaps);
+$('#firstBeat').addEventListener('input', renderTaps);
+$('#useTaps').addEventListener('change', renderTaps);
+$('#audioFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = URL.createObjectURL(file);
+  $('#songAudio').src = audioUrl;
+  $('#songAudio').hidden = false;
+  $('#audioName').textContent = file.name;
+});
+
+// Preview: the part played softly over the song, so you can hear whether it lines up.
+let ctx = null;
+let scheduledUntil = 0;
+const voices = [];
+function stopPreview() { voices.splice(0).forEach((o) => { try { o.stop(); } catch {} }); scheduledUntil = 0; }
+function schedulePreview() {
+  const audio = $('#songAudio');
+  if (!$('#previewNotes').checked || !audio.src || audio.paused || !parts.length) return;
+  ctx ||= new AudioContext();
+  const now = audio.currentTime;
+  const ahead = now + 0.35;
+  const from = Math.max(now, scheduledUntil);
+  const off = offsetSec();
+  parts.forEach((p) => {
+    if (!p.on) return;
+    for (const n of p.notes) {
+      const [t, d] = timeOf(n);
+      const at = t + off;
+      if (at < from || at >= ahead) continue;
+      const when = ctx.currentTime + (at - now) / audio.playbackRate;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = 440 * Math.pow(2, (n[2] - 69) / 12);
+      const len = Math.min(d, 1.5) / audio.playbackRate;
+      gain.gain.setValueAtTime(0, when);
+      gain.gain.linearRampToValueAtTime(0.05 * (n[3] / 127 + 0.3), when + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0005, when + Math.max(0.08, len));
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(when);
+      osc.stop(when + Math.max(0.1, len) + 0.05);
+      voices.push(osc);
+      osc.onended = () => voices.splice(voices.indexOf(osc), 1);
+    }
+  });
+  scheduledUntil = ahead;
+}
+setInterval(schedulePreview, 100);
+['pause', 'seeking', 'ratechange'].forEach((ev) => $('#songAudio').addEventListener(ev, stopPreview));
+$('#previewNotes').addEventListener('change', stopPreview);
 
 // ─── Upload ──────────────────────────────────────────────────────────────────
 
@@ -297,7 +464,7 @@ async function upload() {
     artist,
     offsetMs: Math.round(offsetSec() * 1000),
     parts: kept.map((p) => ({ name: p.name })),
-    notes: kept.flatMap((p, i) => p.notes.map((n) => [+n[0].toFixed(3), +n[1].toFixed(3), n[2], n[3], i])),
+    notes: kept.flatMap((p, i) => p.notes.map((n) => { const [t, d] = timeOf(n); return [+Math.max(0, t).toFixed(3), +Math.max(0.02, d).toFixed(3), n[2], n[3], i]; })),
   };
   status('Uploading…');
   try {
@@ -380,7 +547,7 @@ async function enter() {
 }
 async function boot() {
   // Local testing only: open with ?dev on localhost to skip sign-in (uploads still need it).
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('dev')) { start(); return; }
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('dev')) { window.pianoDebug = { timeOf: (n) => timeOf(n), parts: () => parts }; start(); return; }
   const box = $('#authSetup');
   try {
     const config = await (await fetch('/api/auth-config')).json();
