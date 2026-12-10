@@ -56,6 +56,13 @@
   },
   "headers": [
     {
+      "source": "/audio/piano/(.*)",
+      "headers": [
+        { "key": "access-control-allow-origin", "value": "*" },
+        { "key": "cache-control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
       "source": "/assets/img/(.*)",
       "headers": [
         {

@@ -426,7 +426,7 @@ $('#audioFile').addEventListener('change', (e) => {
   $('#audioName').textContent = file.name;
 });
 
-// Preview: the part played on a piano sound, over the song while it plays, or on its own.
+// Preview: the part played on a piano, over the song while it plays, or on its own.
 let ctx = null;
 let master = null;
 let pianoWave = null;
@@ -447,10 +447,56 @@ function audioOut() {
   // A struck string: strong low partials that thin out quickly.
   const imag = new Float32Array([0, 1, 0.5, 0.32, 0.2, 0.13, 0.09, 0.06, 0.04, 0.025, 0.015]);
   pianoWave = ctx.createPeriodicWave(new Float32Array(imag.length), imag);
+  loadSamples();
+}
+
+// The recorded piano (Salamander Grand Piano, CC BY 3.0, see /audio/piano/README.md): one
+// sample every minor third, the notes between played by retuning the nearest one. Until
+// they've loaded, the synthesized sound above stands in.
+const SAMPLE_STEPS = { C: 0, Ds: 3, Fs: 6, A: 9 };
+const samples = new Map(); // MIDI pitch -> AudioBuffer
+let samplesLoading = false;
+async function loadSamples() {
+  if (samplesLoading) return;
+  samplesLoading = true;
+  const names = ['A0'];
+  for (let o = 1; o <= 7; o++) names.push(`C${o}`, `Ds${o}`, `Fs${o}`, `A${o}`);
+  names.push('C8');
+  await Promise.all(names.map(async (name) => {
+    const [, step, octave] = name.match(/^([A-Z]s?)(\d)$/);
+    try {
+      const res = await fetch(`/audio/piano/${name}.mp3`);
+      samples.set((Number(octave) + 1) * 12 + SAMPLE_STEPS[step], await ctx.decodeAudioData(await res.arrayBuffer()));
+    } catch {}
+  }));
+}
+function nearestSample(pitch) {
+  let best = null;
+  for (const [p, buffer] of samples) if (!best || Math.abs(p - pitch) < Math.abs(best.pitch - pitch)) best = { pitch: p, buffer };
+  return best;
+}
+function playSample(when, pitch, velocity, length, sample) {
+  const vel = velocity / 127;
+  const src = ctx.createBufferSource();
+  src.buffer = sample.buffer;
+  src.playbackRate.value = Math.pow(2, (pitch - sample.pitch) / 12);
+  const gain = ctx.createGain();
+  const level = 0.55 * Math.pow(0.25 + vel * 0.75, 1.6);
+  const end = when + Math.max(0.12, length);
+  gain.gain.setValueAtTime(level, when);
+  gain.gain.setValueAtTime(level, end);
+  gain.gain.setTargetAtTime(0.0001, end, 0.12);
+  src.connect(gain).connect(master);
+  src.start(when);
+  src.stop(end + 0.8);
+  voices.add(src);
+  src.onended = () => voices.delete(src);
 }
 
 /** One piano note: two slightly detuned strings through a filter that closes as it rings. */
 function playNote(when, pitch, velocity, length) {
+  const sample = samples.size ? nearestSample(pitch) : null;
+  if (sample) { playSample(when, pitch, velocity, length, sample); return; }
   const freq = 440 * Math.pow(2, (pitch - 69) / 12);
   const vel = velocity / 127;
   // Low notes ring for seconds, high ones die away fast, even when held.
