@@ -25,6 +25,8 @@
     { "source": "/api/lyrics", "destination": "/api/nyafm" },
     { "source": "/api/edits", "destination": "/api/nyafm" },
     { "source": "/api/edits/:path*", "destination": "/api/nyafm" },
+    { "source": "/api/midi", "destination": "/api/nyafm" },
+    { "source": "/api/midi/:path*", "destination": "/api/nyafm" },
     { "source": "/v1", "destination": "/api/nyafm" },
     { "source": "/v1/:path*", "destination": "/api/nyafm" },
     { "source": "/apis/:path*", "destination": "/api/nyafm" },

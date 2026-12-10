@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Piano Practice uploads</title>
+<meta name="theme-color" content="#030718">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/edits/editor.css">
+<style>
+  body{overflow:auto}
+  #app{display:block;height:auto;min-height:100vh}
+  .piano-main{max-width:980px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+  .card h2{margin:0 0 4px;font-size:15px}
+  .card .note{color:var(--faint);font-size:12px;margin:0 0 12px}
+  .drop{display:grid;place-items:center;gap:6px;min-height:120px;border:1.5px dashed var(--border-strong);border-radius:12px;color:var(--muted);text-align:center;cursor:pointer;padding:16px}
+  .drop.over{border-color:var(--accent);background:var(--accent-dim)}
+  .drop strong{color:var(--text)}
+  .facts{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:12px;margin:10px 0 0}
+  .facts b{color:var(--text);font-weight:600}
+  .parts{display:grid;gap:6px;margin-top:4px}
+  .part{display:grid;grid-template-columns:auto 14px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--field)}
+  .part .sw{width:14px;height:14px;border-radius:4px}
+  .part input[type=text]{min-width:0;padding:4px 7px;border-radius:7px;border:1px solid var(--border);background:transparent}
+  .part .count{color:var(--faint);font-family:var(--mono);font-size:12px}
+  .offset{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .offset input{width:100px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--field);font-family:var(--mono)}
+  canvas#overview{width:100%;height:220px;display:block;border-radius:10px;background:#050a1e;border:1px solid var(--border)}
+  .actions{display:flex;justify-content:flex-end;gap:8px;align-items:center}
+  .open-list{display:grid;gap:6px;max-height:60vh;overflow:auto;margin:10px 0}
+  .open-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:10px}
+  .open-row small{display:block;color:var(--faint);font-family:var(--mono)}
+  dialog{background:var(--panel);color:var(--text);border:1px solid var(--border-strong);border-radius:16px;padding:18px;width:min(560px,92vw)}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  dialog h2{margin:0;font-size:16px}
+  .row.end{display:flex;justify-content:flex-end}
+</style>
+</head>
+<body>
+
+<!-- Sign-in: uploads are for allow-listed Clerk accounts only (checked server-side too). -->
+<div id="lock">
+  <div class="lock-card">
+    <h1>Piano Practice</h1>
+    <p class="sub">Sign in to upload piano parts for Spicy Lyrics.</p>
+    <div id="clerkSignIn"></div>
+    <div id="authSetup" class="banner" hidden></div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand">Piano Practice</div>
+    <label class="track">
+      <span>Spotify track</span>
+      <input id="trackInput" placeholder="Paste a Spotify link or track id" spellcheck="false" autocomplete="off">
+    </label>
+    <div class="track-name" id="trackName">No track yet</div>
+    <div class="spacer"></div>
+    <span class="status" id="status" aria-live="polite"></span>
+    <button class="btn" id="openBtn" title="See uploaded piano parts">Uploaded</button>
+    <button class="btn primary" id="uploadBtn" title="Upload to ruytha.dev for Spicy Lyrics">Upload</button>
+    <div id="userButton"></div>
+  </header>
+
+  <main class="piano-main">
+    <section class="card">
+      <h2>MIDI file</h2>
+      <p class="note">It's read on this computer; only the notes are uploaded. Drum channels are left out.</p>
+      <label class="drop" id="drop">
+        <strong id="dropTitle">Drop a .mid file here</strong>
+        <span id="dropSub">or click to choose one</span>
+        <input type="file" id="midiFile" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
+      </label>
+      <div class="facts" id="facts" hidden></div>
+    </section>
+
+    <section class="card" id="partsCard" hidden>
+      <h2>Parts</h2>
+      <p class="note">Untick a part to leave it out. The first two are coloured as the right and left hand in Spotify.</p>
+      <div class="parts" id="parts"></div>
+    </section>
+
+    <section class="card" id="syncCard" hidden>
+      <h2>Sync</h2>
+      <p class="note">Shift every note so the first one lands with the song. Positive starts the notes later. You can check it in Spotify after uploading and upload again.</p>
+      <div class="offset">
+        <label class="mini">Offset <input type="number" id="offset" step="10" value="0"> ms</label>
+        <button class="btn small" data-nudge="-100">−100</button>
+        <button class="btn small" data-nudge="-10">−10</button>
+        <button class="btn small" data-nudge="10">+10</button>
+        <button class="btn small" data-nudge="100">+100</button>
+        <button class="btn small" id="alignFirst" title="Make the first note start at the time you type">First note at…</button>
+      </div>
+      <canvas id="overview" style="margin-top:12px"></canvas>
+    </section>
+  </main>
+</div>
+
+<dialog id="openDialog">
+  <form method="dialog">
+    <h2>Uploaded piano parts</h2>
+    <div id="openList" class="open-list">Loading…</div>
+    <div class="row end"><button class="btn">Close</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="/edits/piano.js"></script>
+</body>
+</html>
