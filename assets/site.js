@@ -4,15 +4,18 @@
   var $ = function (id) { return document.getElementById(id); };
   var root = document.documentElement;
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* the Japanese page (ja.html) sets <html lang="ja">; tr(english, japanese) picks the words for the live bits */
+  var JA = root.lang === 'ja';
+  function tr(en, ja) { return JA ? ja : en; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ago(ms) {
     var m = Math.round((Date.now() - ms) / 60000);
-    if (m < 1) return 'just now';
-    if (m < 60) return m + ' min ago';
+    if (m < 1) return tr('just now', 'たった今');
+    if (m < 60) return m + tr(' min ago', '分前');
     var h = Math.round(m / 60);
-    if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+    if (h < 24) return h + (JA ? '時間前' : h === 1 ? ' hour ago' : ' hours ago');
     var d = Math.round(h / 24);
-    return d + (d === 1 ? ' day ago' : ' days ago');
+    return d + (JA ? '日前' : d === 1 ? ' day ago' : ' days ago');
   }
   $('year').textContent = new Date().getFullYear();
 
@@ -20,7 +23,10 @@
   (function () {
     var el = $('clock');
     function tick() {
-      try { el.textContent = new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Perth' }).toLowerCase() + ' my time'; } catch (e) {}
+      try {
+        var t = new Date().toLocaleTimeString(JA ? 'ja-JP' : 'en-AU', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Australia/Perth' });
+        el.textContent = JA ? '私の時間 ' + t : t.toLowerCase() + ' my time';
+      } catch (e) {}
     }
     tick(); setInterval(tick, 30000);
   })();
@@ -29,7 +35,14 @@
      Like a Spicy Lyrics sync: each word fills in on its beat, the line holds, then the next one comes in. */
   (function () {
     var el = $('sing');
-    var LINES = [
+    // the Japanese lines are written in chunks (spaces between phrases) so they fill in phrase by phrase
+    var LINES = JA ? [
+      '短編映画と ミュージックビデオを 監督してます',
+      'バーチャルも リアルも 照明を担当',
+      'Resolveと After\u00A0Effectsで 編集してます',
+      'Spicy\u00A0Lyricsの 歌詞を シンクしてます',
+      'そして 日本語も 勉強中、 がんばります'
+    ] : [
       'i direct short films and music videos',
       'i light sets, virtual and real',
       'i cut in resolve and after effects',
@@ -123,14 +136,14 @@
       if (!first) throw new Error('none');
       $('np').dataset.state = playing ? 'playing' : 'recent';
       lyricsFor(playing ? np.track : null);
-      $('npLabel').textContent = playing ? 'Now playing ♪' : 'Not listening right now · ' + ago(first.timestamp * 1000);
-      $('npTrack').textContent = (playing ? '' : 'last: ') + first.track + ' · ' + first.artist;
+      $('npLabel').textContent = playing ? tr('Now playing ♪', '再生中 ♪') : tr('Not listening right now · ', 'いまは聴いていません · ') + ago(first.timestamp * 1000);
+      $('npTrack').textContent = (playing ? '' : tr('last: ', '最後に聴いた曲: ')) + first.track + ' · ' + first.artist;
       if (first.image) { $('npArt').style.backgroundImage = 'url("' + first.image + '")'; albumColours(first.image); }
       var rows = recent.map(function (t) { return { name: t.track, artist: t.artist, when: ago(t.timestamp * 1000) }; });
       // The track that's playing may also have been logged already; show it once.
       if (playing) {
-        rows = rows.filter(function (t) { return !(t.name === np.track.track && t.artist === np.track.artist && /just now/.test(t.when)); });
-        rows.unshift({ name: np.track.track, artist: np.track.artist, when: 'playing now' });
+        rows = rows.filter(function (t) { return !(t.name === np.track.track && t.artist === np.track.artist && /just now|たった今/.test(t.when)); });
+        rows.unshift({ name: np.track.track, artist: np.track.artist, when: tr('playing now', '再生中') });
       }
       var html = rows.slice(0, 8).map(function (t) {
         return '<li><a href="' + esc(artistHref(t.artist)) + '"><span class="line">' + esc(t.name) + '</span>' +
@@ -140,9 +153,9 @@
     })
     .catch(function () {
       $('np').dataset.state = 'idle';
-      $('npLabel').textContent = 'Probably listening to';
+      $('npLabel').textContent = tr('Probably listening to', 'たぶん聴いているのは');
       $('npTrack').textContent = 'Tame Impala';
-      sheet.innerHTML = '<li class="by" style="opacity:1;max-height:none">Couldn’t reach my scrobbler just now.</li>';
+      sheet.innerHTML = '<li class="by" style="opacity:1;max-height:none">' + tr('Couldn’t reach my scrobbler just now.', 'いまスクロブラーにつながりませんでした。') + '</li>';
     });
   }
   loadNow();
@@ -158,7 +171,7 @@
         return '<li><a href="' + esc(artistHref(a.artist)) + '">' + esc(a.artist) + '</a><i style="width:' + Math.max(6, a.plays / max * 100) + '%"></i><b>' + a.plays + '</b></li>';
       }).join('');
       $('weekTracks').innerHTML = tracks.map(function (t) {
-        return '<li><a href="' + esc(artistHref(t.artist)) + '"><span class="t"><b>' + esc(t.track) + '</b><span>' + esc(t.artist) + '</span></span><span class="n">' + t.plays + ' plays</span></a></li>';
+        return '<li><a href="' + esc(artistHref(t.artist)) + '"><span class="t"><b>' + esc(t.track) + '</b><span>' + esc(t.artist) + '</span></span><span class="n">' + t.plays + tr(' plays', '回再生') + '</span></a></li>';
       }).join('');
     })
     .catch(function () { $('week').hidden = true; $('weekTracks').closest('.charts').querySelector('.h3').hidden = true; });
@@ -172,7 +185,7 @@
       var img = a.image || '';
       return '<li class="album"><a href="' + esc(artistHref(a.artist)) + '">' +
         '<span class="cover" style="--tc:' + TILES[i % TILES.length] + (img ? ';background-image:url(&quot;' + esc(img) + '&quot;)' : '') + '">' + (img ? '' : esc(a.album)) + '</span>' +
-        '<b>' + esc(a.album) + '</b><span>' + esc(a.artist) + ' · ' + a.plays + ' plays</span></a></li>';
+        '<b>' + esc(a.album) + '</b><span>' + esc(a.artist) + ' · ' + a.plays + tr(' plays', '回再生') + '</span></a></li>';
     }).join('');
   }).catch(function () { $('albumsBox').hidden = true; });
 
@@ -181,10 +194,10 @@
     var t = d.totals, since = new Date(d.user.first_scrobble || d.user.joined);
     var n = function (x) { return Number(x).toLocaleString(); };
     $('lfmStats').innerHTML = [
-      [n(t.scrobbles), 'scrobbles, all time'],
-      [n(t.artists), 'artists'],
-      [n(t.tracks), 'different songs'],
-      [since.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }), 'scrobbling since']
+      [n(t.scrobbles), tr('scrobbles, all time', '累計スクロブル')],
+      [n(t.artists), tr('artists', 'アーティスト')],
+      [n(t.tracks), tr('different songs', '曲')],
+      [since.toLocaleDateString(JA ? 'ja-JP' : undefined, { month: 'short', year: 'numeric' }), tr('scrobbling since', 'スクロブル開始')]
     ].map(function (s) { return '<li><b>' + s[0] + '</b><span>' + s[1] + '</span></li>'; }).join('');
   }).catch(function () { $('lfmStats').hidden = true; });
 
@@ -207,14 +220,18 @@
     ['fears-to-fathom', 'Fears to Fathom', 'game', 'Horror', 2021],
     ['minecraft', 'Minecraft', 'game', 'Sandbox', 2011]
   ];
+  var GENRES = { 'Romance': 'ロマンス', 'Comedy': 'コメディ', 'Music': '音楽', 'Action': 'アクション', 'Open world': 'オープンワールド', 'Racing': 'レーシング', 'VR': 'VR',
+    'Visual novel': 'ビジュアルノベル', 'Action RPG': 'アクションRPG', 'Social': 'ソーシャル', 'Adventure': 'アドベンチャー', 'Rhythm': 'リズム', 'Horror': 'ホラー', 'Sandbox': 'サンドボックス' };
+  function genre(g) { return JA && GENRES[g] ? GENRES[g] : g; }
+  function kindName(k) { return k === 'anime' ? tr('Anime', 'アニメ') : tr('Game', 'ゲーム'); }
   function showFavs(filter) {
     $('posters').innerHTML = FAVS.filter(function (f) {
       return filter === 'all' || (filter === 'top' ? f[5] : f[2] === filter);
     }).map(function (f) {
       return '<li class="poster"><button class="poster-btn" type="button" data-fav="' + f[0] + '" aria-haspopup="dialog">' +
-        '<img src="assets/img/media/' + f[0] + '.jpg" alt="' + esc(f[1]) + ' cover art" loading="lazy" decoding="async">' +
-        (f[5] ? '<span class="top">★ top pick</span>' : '') +
-        '<b>' + esc(f[1]) + '</b><span>' + (f[2] === 'anime' ? 'Anime' : 'Game') + ' · ' + esc(f[3]) + ' · ' + f[4] + '</span></button></li>';
+        '<img src="assets/img/media/' + f[0] + '.jpg" alt="' + esc(f[1]) + ' ' + tr('cover art', 'のカバーアート') + '" loading="lazy" decoding="async">' +
+        (f[5] ? '<span class="top">' + tr('★ top pick', '★ イチオシ') + '</span>' : '') +
+        '<b>' + esc(f[1]) + '</b><span>' + kindName(f[2]) + ' · ' + esc(genre(f[3])) + ' · ' + f[4] + '</span></button></li>';
     }).join('');
   }
   showFavs('all');
@@ -237,30 +254,30 @@
         '<p>' + esc(e.msg) + '</p><span class="who"><b>' + esc(e.name) + '</b><span>' + ago(e.t) + '</span></span></li>';
     }
     function draw() {
-      if (!entries.length) { wall.innerHTML = '<li class="gb-empty">No notes yet. Be the first to sign!</li>'; return; }
+      if (!entries.length) { wall.innerHTML = '<li class="gb-empty">' + tr('No notes yet. Be the first to sign!', 'まだメッセージはありません。最初に書いてね！') + '</li>'; return; }
       wall.innerHTML = entries.slice(0, shown).map(note).join('') +
-        (entries.length > shown ? '<li class="gb-empty"><button class="btn gb-more" type="button">Show more notes</button></li>' : '');
+        (entries.length > shown ? '<li class="gb-empty"><button class="btn gb-more" type="button">' + tr('Show more notes', 'もっと見る') + '</button></li>' : '');
     }
     wall.addEventListener('click', function (e) { if (e.target.closest('.gb-more')) { shown += 12; draw(); } });
     function say(text, tone) { status.textContent = text; status.className = 'gb-status' + (tone ? ' is-' + tone : ''); }
     fetch('/api/guestbook', { headers: { accept: 'application/json' } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) { online = true; entries = d.entries || []; draw(); })
-      .catch(function () { wall.innerHTML = '<li class="gb-empty">The guestbook couldn’t load just now. Try again in a bit.</li>'; submit.disabled = true; });
+      .catch(function () { wall.innerHTML = '<li class="gb-empty">' + tr('The guestbook couldn’t load just now. Try again in a bit.', 'ゲストブックを読み込めませんでした。少し待ってからもう一度どうぞ。') + '</li>'; submit.disabled = true; });
     msg.addEventListener('input', function () { count.textContent = msg.value.length + '/160'; });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!online) return;
       var data = { name: form.elements.name.value.trim(), msg: msg.value.trim(), website: form.elements.website.value };
-      if (!data.name || !data.msg) { say('Add your name and a message first.', 'err'); return; }
-      submit.disabled = true; say('Sticking your note on the wall…');
+      if (!data.name || !data.msg) { say(tr('Add your name and a message first.', '名前とメッセージを入れてね。'), 'err'); return; }
+      submit.disabled = true; say(tr('Sticking your note on the wall…', 'ぺたっと貼っています…'));
       fetch('/api/guestbook', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
-          if (!res.ok) throw new Error(res.j.message || 'Something went wrong. Try again in a bit.');
+          if (!res.ok) throw new Error((JA ? { missing: '名前とメッセージを入れてね。', blocked: 'リンクや一部の言葉は書けません。', slow_down: '書いたばかりです！ 1分ほど待ってね。' }[res.j.error] : res.j.message) || tr('Something went wrong. Try again in a bit.', 'うまくいきませんでした。少し待ってからもう一度どうぞ。'));
           if (res.j.entry) { entries.unshift(res.j.entry); draw(); }
           form.reset(); count.textContent = '0/160';
-          say('Signed! Thank you ♡', 'ok');
+          say(tr('Signed! Thank you ♡', '書けました！ ありがとう ♡'), 'ok');
         })
         .catch(function (err) { say(err.message, 'err'); })
         .then(function () { submit.disabled = false; });
@@ -275,13 +292,13 @@
       var f = (data || []).filter(function (x) { return x.id === id; })[0];
       if (!f) return;
       $('favImg').src = 'assets/img/media/' + f.id + '.jpg';
-      $('favKind').textContent = (f.kind === 'anime' ? 'Anime' : 'Game') + (f.star ? ' · ★ top pick' : '');
+      $('favKind').textContent = kindName(f.kind) + (f.star ? tr(' · ★ top pick', ' · ★ イチオシ') : '');
       $('favTitle').textContent = f.title;
       $('favSub').textContent = f.sub || '';
-      $('favTags').innerHTML = (f.genres || []).map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('');
+      $('favTags').innerHTML = (f.genres || []).map(function (g) { return '<li>' + esc(genre(g)) + '</li>'; }).join('');
       $('favBody').innerHTML = (f.summary || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
-        (f.take ? '<p><b>My take:</b> ' + esc(f.take) + '</p>' : '');
-      var facts = [[f.kind === 'anime' ? 'Studio' : 'Made by', f.by], ['Year', f.year], ['Length', f.length], ['Based on', f.source], ['Plays on', f.platforms]];
+        (f.take ? '<p><b>' + tr('My take:', '私の感想:') + '</b> ' + esc(f.take) + '</p>' : '');
+      var facts = [[f.kind === 'anime' ? tr('Studio', 'スタジオ') : tr('Made by', '制作'), f.by], [tr('Year', '年'), f.year], [tr('Length', '長さ'), f.length], [tr('Based on', '原作'), f.source], [tr('Plays on', 'プラットフォーム'), f.platforms]];
       $('favFacts').innerHTML = facts.filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('');
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
     }
@@ -325,7 +342,7 @@
   fetch('/blog/posts.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }).then(function (posts) {
     if (!posts || !posts.length) return;
     $('postList').innerHTML = posts.slice(0, 3).map(function (p) {
-      var d = new Date(p.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+      var d = new Date(p.date + 'T12:00:00').toLocaleDateString(JA ? 'ja-JP' : undefined, { day: 'numeric', month: 'long', year: 'numeric' });
       return '<li><a class="glass" href="/blog/' + esc(p.slug) + '">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="" loading="lazy" decoding="async">' : '') +
         '<span class="when">' + d + '</span><b>' + esc(p.title) + '</b>' + (p.description ? '<p>' + esc(p.description) + '</p>' : '') + '</a></li>';
     }).join('');
@@ -366,7 +383,9 @@
   (function () {
     var btn = $('bye'), word = $('byeWord'), en = $('byeEn'), layer = $('hearts');
     if (!btn) return;
-    var BYES = [['またね！', 'see you next time'], ['じゃあね！', 'later!'], ['バイバイ！', 'bye bye!'], ['おやすみ！', 'good night!'], ['また明日！', 'see you tomorrow'], ['元気でね！', 'take care!']];
+    var BYES = JA
+      ? [['またね！', 'また会いましょう'], ['じゃあね！', 'またあとで！'], ['バイバイ！', 'ばいばーい！'], ['おやすみ！', 'ゆっくり休んでね'], ['また明日！', 'また明日ね'], ['元気でね！', 'お元気で！']]
+      : [['またね！', 'see you next time'], ['じゃあね！', 'later!'], ['バイバイ！', 'bye bye!'], ['おやすみ！', 'good night!'], ['また明日！', 'see you tomorrow'], ['元気でね！', 'take care!']];
     var at = 0;
     function petals() {
       if (reduce) return;
@@ -389,7 +408,7 @@
         var i = document.createElement('i'); i.textContent = ch; i.style.setProperty('--n', n); word.appendChild(i);
       });
       en.textContent = BYES[at][1];
-      btn.setAttribute('aria-label', BYES[at][0] + ' ' + BYES[at][1] + '. Tap to say bye another way');
+      btn.setAttribute('aria-label', BYES[at][0] + ' ' + BYES[at][1] + tr('. Tap to say bye another way', '。タップすると別のあいさつになります'));
       btn.classList.remove('wave'); void btn.offsetWidth; btn.classList.add('wave');
       petals();
     });

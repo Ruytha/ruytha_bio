@@ -15,6 +15,8 @@
   function since(start) {
     if (!start) return '';
     var m = Math.max(0, Math.floor((Date.now() - start) / 60000));
+    var ja = document.documentElement.lang === 'ja';
+    if (ja) return m < 1 ? 'たった今' : m < 60 ? m + '分' : Math.floor(m / 60) + '時間' + pad(m % 60) + '分';
     return m < 1 ? 'just now' : m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + pad(m % 60) + 'm';
   }
 
@@ -44,7 +46,8 @@
     txt.className = 'ps-txt';
     var label = document.createElement('span');
     label.className = 'ps-label';
-    label.textContent = kind === 'adobe' ? 'Working in' : 'Playing';
+    var ja = document.documentElement.lang === 'ja';
+    label.textContent = kind === 'adobe' ? (ja ? '作業中' : 'Working in') : (ja ? 'プレイ中' : 'Playing');
     var t = a.timestamps && a.timestamps.start;
     if (t) { var time = document.createElement('span'); time.className = 'ps-time'; time.dataset.start = t; time.textContent = ' · ' + since(t); label.appendChild(time); }
     var name = document.createElement('span');
