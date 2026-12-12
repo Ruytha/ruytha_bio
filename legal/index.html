@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Legal · Ruytha</title>
+<meta name="description" content="Every legal page for ruytha.dev, TextFlag and Ruytha Studios in one place.">
+<meta name="theme-color" content="#030718">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://ruytha.dev/legal">
+<link rel="icon" href="/assets/img/favicon.png" type="image/png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/styles.css">
+<style>
+  .legal section ul.legal-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+  .legal-list a { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 16px; background: var(--fill); border: 1px solid var(--line); text-decoration: none; color: inherit; transition: background 0.2s, transform 0.2s; }
+  .legal-list a:hover { background: var(--fill-2); transform: translateY(-1px); }
+  .legal-list b { font-weight: 600; }
+  .legal-list small { display: block; margin-top: 2px; color: var(--muted); font-size: 13.5px; }
+  .legal-list i { margin-left: auto; font-style: normal; color: var(--muted); }
+</style>
+</head>
+
+<body>
+<canvas class="stars" id="stars" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+
+<main class="legal" id="main">
+  <a class="legal-back" href="/">← ruytha.dev</a>
+
+  <h1>Legal</h1>
+  <p class="legal-date">Every legal page for my site, tools and studio, in one place.</p>
+
+  <section id="site">
+    <h2>ruytha.dev</h2>
+    <ul class="legal-list">
+      <li><a href="/legal/privacy-policy"><span><b>Privacy Policy</b><small>What the site collects, what it doesn't, and which outside services are involved.</small></span><i aria-hidden="true">→</i></a></li>
+      <li><a href="/legal/copyright"><span><b>Copyright &amp; Credits</b><small>Who owns what, what you're welcome to do, and how to credit me.</small></span><i aria-hidden="true">→</i></a></li>
+    </ul>
+  </section>
+
+  <section id="textflag">
+    <h2>TextFlag</h2>
+    <ul class="legal-list">
+      <li><a href="/tools/textflag/privacy"><span><b>TextFlag Privacy Policy</b><small>Everything stays in your browser.</small></span><i aria-hidden="true">→</i></a></li>
+      <li><a href="/tools/textflag/terms"><span><b>TextFlag Terms of Service</b><small>The rules for using TextFlag.</small></span><i aria-hidden="true">→</i></a></li>
+    </ul>
+  </section>
+
+  <section id="studios">
+    <h2>Ruytha Studios</h2>
+    <ul class="legal-list">
+      <li><a href="/studios/legal/shutter/terms-of-service"><span><b>Shutter Terms of Service</b><small>Shutter, Slate and Tools share one account and the same account rules.</small></span><i aria-hidden="true">→</i></a></li>
+      <li><a href="/studios/legal/slate/terms-of-service"><span><b>Slate Terms of Service</b></span><i aria-hidden="true">→</i></a></li>
+      <li><a href="/studios/legal/tools/terms-of-service"><span><b>Tools Terms of Service</b></span><i aria-hidden="true">→</i></a></li>
+      <li><a href="https://shutter.ruytha.dev/privacy/"><span><b>Shutter Privacy Policy</b><small>On shutter.ruytha.dev.</small></span><i aria-hidden="true">↗</i></a></li>
+    </ul>
+  </section>
+
+  <section id="contact">
+    <h2>Questions</h2>
+    <p>Message <strong>@ruytha</strong> on <a href="https://discord.com/users/690508522395402260" target="_blank" rel="noopener">Discord</a>, ask in <a href="https://discord.gg/m9veFRXxDF" target="_blank" rel="noopener">my Discord server</a>, or email <a href="mailto:ruytha@ruytha.dev">ruytha@ruytha.dev</a>.</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p class="footer-dim">2026 · Ruytha · ruytha.dev</p>
+  </div>
+</footer>
+
+<script src="/assets/starfield.js" defer></script>
+</body>
+</html>
