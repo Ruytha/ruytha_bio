@@ -953,7 +953,7 @@ async function pageSettings() {
       <div class="setrow"><div><b>Clock</b></div>
         <select id="clock"><option value="24h" ${S.clock === '24h' ? 'selected' : ''}>24-hour (21:00)</option><option value="12h" ${S.clock === '12h' ? 'selected' : ''}>12-hour (9pm)</option></select></div>
       ${tog('show_lyrics', 'Synced lyrics', 'Under now playing on the Overview.')}
-      ${tog('effects', 'Animations', 'Paw bursts, tilting cards, counting numbers.')}
+      ${tog('effects', 'Animations', 'Paw bursts, things sliding in, counting numbers.')}
       ${tog('show_milestones', 'Milestones', 'Your 1,000th, 10,000th… scrobble on the Stats page.')}
     </section>
 

@@ -69,22 +69,6 @@
     },
   };
 
-  // ------------------------------------------------------------ card tilt
-  let tilted = null;
-  document.addEventListener('pointermove', (e) => {
-    if (noFx() || e.pointerType === 'touch') return;
-    const c = e.target.closest?.('.card');
-    if (tilted && tilted !== c) { tilted.style.transform = ''; tilted = null; }
-    if (!c) return;
-    const r = c.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
-    c.style.transform = `perspective(700px) rotateX(${(-py * 10).toFixed(2)}deg) rotateY(${(px * 12).toFixed(2)}deg) translateY(-4px) scale(1.03)`;
-    c.style.setProperty('--gx', `${(px + 0.5) * 100}%`);
-    c.style.setProperty('--gy', `${(py + 0.5) * 100}%`);
-    tilted = c;
-  });
-  document.addEventListener('pointerleave', () => { if (tilted) { tilted.style.transform = ''; tilted = null; } });
-
   // ------------------------------------------------------------ count-up numbers
   function countUp(el) {
     const node = [...el.childNodes].find((n) => n.nodeType === 3 && /\d/.test(n.nodeValue));
@@ -145,4 +129,29 @@
     requestAnimationFrame(() => { queued = false; enhance(); });
   }).observe(view, { childList: true, subtree: true });
   enhance();
+
+  // ------------------------------------------------------------ nav marker: an ink bar slides under the active tab
+  const nav = document.getElementById('nav');
+  if (nav) {
+    const lens = document.createElement('i');
+    lens.className = 'lens';
+    nav.prepend(lens);
+    const place = (animate) => {
+      const on = nav.querySelector('a.on');
+      if (!on) { if (nav.classList.contains('has-lens')) nav.classList.remove('has-lens'); return; }
+      const glide = animate && nav.classList.contains('has-lens') && !noFx();
+      lens.style.transition = glide ? '' : 'none';
+      lens.style.setProperty('--lx', on.offsetLeft + 'px');
+      lens.style.setProperty('--lw', on.offsetWidth + 'px');
+      if (!nav.classList.contains('has-lens')) nav.classList.add('has-lens');
+      if (nav.scrollWidth > nav.clientWidth) {   // narrow screens: keep the active tab in view, without moving the page
+        nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: glide ? 'smooth' : 'auto' });
+      }
+    };
+    // only the tabs' class changes matter; guarded above so adding "has-lens" can't retrigger this
+    new MutationObserver(() => place(true)).observe(nav, { attributes: true, subtree: true, attributeFilter: ['class'] });
+    addEventListener('resize', () => place(false));
+    document.fonts?.ready.then(() => place(false));
+    place(false);
+  }
 })();
