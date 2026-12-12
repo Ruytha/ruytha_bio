@@ -39,6 +39,7 @@
   ],
   "redirects": [
     { "source": "/ttwraped", "destination": "/ttwrapped", "permanent": true },
+    { "source": "/legal/privacy-policy", "destination": "/legal", "permanent": false },
     { "source": "/studios/toolkit", "destination": "/studios", "permanent": false },
     {
       "source": "/blog/posts/:path*",
