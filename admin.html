@@ -597,7 +597,7 @@
       <div class="panel" data-panel="overview">
         <div class="hello">
           <div><h2 id="helloText">Hi, <span>Ruytha</span></h2><p id="helloSub">Here’s how your site is doing.</p></div>
-          <div class="action-row" style="margin:0"><button class="btn" data-go="blog" data-blog="new">+ New blog post</button><a class="btn secondary" href="/" target="_blank" rel="noopener">Open the site ↗</a></div>
+          <div class="action-row" style="margin:0"><a class="btn" href="/blog/write#new" target="_blank" rel="noopener">+ New blog post ↗</a><a class="btn secondary" href="/" target="_blank" rel="noopener">Open the site ↗</a></div>
         </div>
         <div id="overviewError"></div>
         <div class="stats">
@@ -667,12 +667,11 @@
       <!-- BLOG -->
       <div class="panel" data-panel="blog" style="display:none;">
         <div class="hello">
-          <div><h2>Blog</h2><p>Write, edit and publish posts. Posts go live about a minute after you publish.</p></div>
-          <div class="action-row" style="margin:0"><button class="btn" id="blogNewBtn">+ New post</button><a class="btn secondary" href="/blog" target="_blank" rel="noopener">View blog ↗</a></div>
+          <div><h2>Blog</h2><p>Your posts. New and Edit open the blog editor in a new tab; posts go live about a minute after you publish.</p></div>
+          <div class="action-row" style="margin:0"><a class="btn" href="/blog/write#new" target="_blank" rel="noopener">+ New post ↗</a><a class="btn secondary" href="/blog" target="_blank" rel="noopener">View blog ↗</a></div>
         </div>
         <div id="blogError"></div>
         <ul class="posts-admin" id="blogPosts"><li class="empty-mini">Loading posts…</li></ul>
-        <iframe class="editor-frame" id="blogFrame" title="Blog editor" hidden></iframe>
       </div>
 
       <!-- PUBLISHING -->
@@ -1024,7 +1023,6 @@
   document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
     const item = document.querySelector('.nav-item[data-view="' + button.dataset.go + '"]');
     if(item) item.click();
-    if(button.dataset.blog === 'new') openEditor('new');
   }));
 
 
@@ -1217,34 +1215,15 @@
       '<span class="pill views" data-views="' + escapeHtml(p.slug) + '" title="Views in the last 30 days">… views</span>' +
       '<span class="pill' + (p.draft ? '' : ' live') + '">' + (p.draft ? 'Draft' : 'Live') + '</span>' +
       (p.draft ? '' : '<a class="btn secondary small" href="/blog/' + escapeHtml(p.slug) + '" target="_blank" rel="noopener">View</a>') +
-      '<button class="btn small" data-edit="' + escapeHtml(p.slug) + '">Edit</button>' +
-      '<button class="btn danger small" data-delete="' + escapeHtml(p.slug) + '">Delete</button></li>').join('');
+      '<a class="btn small" href="/blog/write#edit=' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">Edit ↗</a>' +
+      '<a class="btn danger small" href="/blog/write#delete=' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener" title="Opens the editor, which asks before deleting">Delete ↗</a></li>').join('');
     getAnalytics(30).then(a => {
       const by = {}; a.pages.forEach(r => { by[r.name] = r.count; });
       ul.querySelectorAll('[data-views]').forEach(el => { el.textContent = fmt(by['/blog/' + el.dataset.views] || 0) + ' views'; });
     }).catch(() => ul.querySelectorAll('[data-views]').forEach(el => el.remove()));
   }
-  // The blog editor runs in a frame under the list: shown while writing, hidden again on "← Posts".
-  function openEditor(hash){
-    const frame = $id('blogFrame');
-    if(!frame.getAttribute('src')) frame.setAttribute('src', '/blog/write?embed=1#' + hash);
-    else frame.contentWindow.location.hash = hash;
-    if(/^delete=/.test(hash)) return;
-    frame.hidden = false;
-    frame.scrollIntoView({behavior: 'smooth', block: 'start'});
-  }
-  $id('blogNewBtn').addEventListener('click', () => openEditor('new'));
-  $id('blogPosts').addEventListener('click', (e) => {
-    const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-delete]');
-    if(ed) openEditor('edit=' + ed.dataset.edit);
-    if(del) openEditor('delete=' + del.dataset.delete);   // the editor asks to confirm, then deletes
-  });
-  window.addEventListener('message', (e) => {
-    if(e.origin !== location.origin || !e.data) return;
-    if(e.data.type === 'blog-changed') setTimeout(loadPosts, 1500);
-    if(e.data.type === 'blog-closed'){ $id('blogFrame').hidden = true; document.querySelector('.main').scrollTop = 0; loadPosts(); }
-  });
-
+  // Back from the editor tab: refresh the list so new or changed posts show up.
+  window.addEventListener('focus', () => { if(document.querySelector('.panel[data-panel="blog"]').style.display !== 'none') loadPosts(); });
 
   // Spicy Lyrics: Ruytha Edition (edits and piano parts live in NyaFM's /api/edits and /api/midi)
   let spEdits = [], spParts = [];

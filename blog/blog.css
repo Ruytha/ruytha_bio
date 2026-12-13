@@ -159,3 +159,10 @@ a{color:var(--accent);text-underline-offset:3px}
   .pcard:first-child .txt{padding:16px 18px 20px}
 }
 @media (prefers-reduced-motion:reduce){.pcard a,.b-toast,.h-link{transition:none}.pcard a:hover{transform:none}}
+
+/* Hero: an optional big picture across the top of a post (set in the editor) */
+.post .hero{margin:0 0 30px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--surface-2);aspect-ratio:21/9}
+.post .hero img{width:100%;height:100%;object-fit:cover;display:block}
+#preview .hero{margin:0 0 22px;border-radius:16px;overflow:hidden;border:1px solid var(--line);aspect-ratio:21/9}
+#preview .hero img{width:100%;height:100%;object-fit:cover;display:block}
+@media (max-width:640px){ .post .hero{border-radius:16px;aspect-ratio:16/9;margin-bottom:22px} }

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="/blog/blog.css?v=2">
+<link rel="stylesheet" href="/blog/blog.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <style>
   body{font-size:15px;line-height:1.5}
@@ -51,6 +51,12 @@
   .title-in:focus{outline:none;border-bottom-color:var(--line)}
   .title-in::placeholder{color:var(--faint)}
   .fields{display:grid;grid-template-columns:1.2fr .7fr 2fr 1fr;gap:12px;margin:14px 0 0}
+  .hero-f{grid-column:span 2}
+  .hero-f > span{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 5px}
+  .hero-pick{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .hero-pick select{flex:1;min-width:150px;width:auto}
+  .hero-thumb{width:84px;height:38px;border-radius:8px;border:1px dashed var(--line);background:center/cover no-repeat;flex:none}
+  .hero-thumb.on{border-style:solid}
   label.f > .slugwrap{display:flex;margin:0;align-items:center;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding-left:10px;color:var(--faint);font-size:14px}
   .slugwrap .in{border:0;background:none;padding-left:2px}
   .slugwrap:focus-within{border-color:var(--accent)}
@@ -76,6 +82,7 @@
 
   @media (max-width:900px){
     .fields{grid-template-columns:1fr 1fr}
+    .hero-f{grid-column:1/-1}
     .fields .desc{grid-column:1/-1}
     .tabs{display:flex;gap:4px;margin:12px 0 0}
     .tabs button{flex:1;padding:9px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:10px;font:600 14px var(--font)}
@@ -139,7 +146,16 @@
       <label class="f desc"><span>Short description (shown in link previews and the post list)</span><input class="in" id="desc" maxlength="200" autocomplete="off"></label>
       <label class="f"><span>Cover image</span><select class="in" id="cover"></select></label>
       <label class="f desc"><span>Tags (separate with commas, e.g. rant, music, blender)</span><input class="in" id="tags" maxlength="120" autocomplete="off" spellcheck="false"></label>
+      <div class="f hero-f"><span>Hero image (a big picture across the top of the post)</span>
+        <div class="hero-pick">
+          <div class="hero-thumb" id="heroThumb" aria-hidden="true"></div>
+          <button class="btn" type="button" id="heroUpload">Upload hero…</button>
+          <select class="in" id="heroPick" aria-label="Use an image from the post as the hero"></select>
+          <button class="btn danger" type="button" id="heroRemove" hidden>Remove</button>
+        </div>
+      </div>
     </div>
+    <input type="file" id="heroFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
 
     <div class="tabs" role="tablist" aria-label="Editor view">
       <button type="button" role="tab" aria-selected="true" data-tab="write">Write</button>
@@ -168,7 +184,7 @@
       <textarea id="md" aria-label="Post text (Markdown)" spellcheck="true" placeholder="Start writing…
 
 Leave a blank line between paragraphs. Use the buttons above for bold, headings, images and more."></textarea>
-      <article id="preview" aria-label="Preview"><ul class="tags" id="pvTags"></ul><h1 class="pt" id="pvTitle"></h1><p class="sub" id="pvSub"></p><p class="meta" id="pvMeta"></p><div class="prose" id="pvBody"></div></article>
+      <article id="preview" aria-label="Preview"><figure class="hero" id="pvHero" hidden><img alt=""></figure><ul class="tags" id="pvTags"></ul><h1 class="pt" id="pvTitle"></h1><p class="sub" id="pvSub"></p><p class="meta" id="pvMeta"></p><div class="prose" id="pvBody"></div></article>
     </div>
     <p class="hints">Shortcuts: <kbd>Ctrl</kbd>+<kbd>B</kbd> bold, <kbd>Ctrl</kbd>+<kbd>I</kbd> italic, <kbd>Ctrl</kbd>+<kbd>K</kbd> link, <kbd>Ctrl</kbd>+<kbd>S</kbd> save. Paste or drag an image straight into the text. Paste a YouTube link on its own line to embed the video. Add a caption to an image by putting it in quotes after the address: <code>![alt](/blog/images/x.jpg "Caption")</code>.</p>
     <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden multiple>
@@ -240,7 +256,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   // ---------- Markdown ----------
   // Front matter at the top of each .md file keeps the post's details with its text.
   function toFile(m, text){
-    return '---\n' + ['title', 'date', 'description', 'cover'].map(function(k){ return k + ': ' + JSON.stringify(m[k] || ''); }).join('\n') +
+    return '---\n' + ['title', 'date', 'description', 'cover', 'hero'].map(function(k){ return k + ': ' + JSON.stringify(m[k] || ''); }).join('\n') +
       '\ntags: ' + JSON.stringify(m.tags || []) +
       '\ndraft: ' + (m.draft ? 'true' : 'false') + '\n---\n\n' + text.replace(/\s+$/, '') + '\n';
   }
@@ -309,9 +325,10 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       '<link rel="icon" href="/assets/img/favicon.png">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n' +
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">\n' +
       '<link rel="alternate" type="application/rss+xml" title="Ruytha\'s blog" href="/blog/rss.xml">\n' +
-      '<link rel="stylesheet" href="/blog/blog.css?v=2">\n</head>\n<body>\n<div class="w narrow">\n' +
+      '<link rel="stylesheet" href="/blog/blog.css?v=3">\n</head>\n<body>\n<div class="w narrow">\n' +
       '<header class="bar">\n<a class="home" href="/">Ruytha</a>\n<nav aria-label="Site"><a href="/">Home</a><a href="/blog">Blog</a></nav>\n</header>\n' +
       '<main class="post">\n<a class="back" href="/blog">← All posts</a>\n<article>\n' +
+      (m.hero ? '<figure class="hero"><img src="' + esc(m.hero) + '" alt="" fetchpriority="high" decoding="async"></figure>\n' : '') +
       ((m.tags || []).length ? '<ul class="tags">' + m.tags.map(function(t){ return '<li><a href="/blog?tag=' + encodeURIComponent(t) + '">' + esc(t) + '</a></li>'; }).join('') + '</ul>\n' : '') +
       '<h1>' + esc(m.title) + '</h1>\n' +
       (m.description ? '<p class="sub">' + esc(m.description) + '</p>\n' : '') +
@@ -353,14 +370,14 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     md.value = text || '';
     $('viewLink').hidden = !!(m.isNew || m.draft); $('viewLink').href = '/blog/' + (m.slug || '');
     $('publishBtn').textContent = m.isNew || m.draft ? 'Publish' : 'Update post';
-    dirty = false; status(m.isNew ? 'New post' : m.draft ? 'Draft' : 'Live'); refreshCover(); preview(); show('editView');
+    dirty = false; status(m.isNew ? 'New post' : m.draft ? 'Draft' : 'Live'); refreshCover(); showHero(); preview(); show('editView');
   }
-  function newPost(){ pending = {}; fill({ isNew: true, draft: true, title: '', slug: '', date: today(), description: '', cover: '', tags: [] }, ''); $('title').focus(); }
+  function newPost(){ pending = {}; fill({ isNew: true, draft: true, title: '', slug: '', date: today(), description: '', cover: '', hero: '', tags: [] }, ''); $('title').focus(); }
   async function openPost(p){
     pending = {}; status('Loading…');
     try {
       var f = fromFile((await api('GET', 'source', null, '&slug=' + p.slug)).markdown);
-      fill({ isNew: false, draft: !!p.draft, slug: p.slug, title: f.meta.title || p.title, date: f.meta.date || p.date, description: f.meta.description || '', cover: f.meta.cover || '', tags: tagList(f.meta.tags || p.tags) }, f.body);
+      fill({ isNew: false, draft: !!p.draft, slug: p.slug, title: f.meta.title || p.title, date: f.meta.date || p.date, description: f.meta.description || '', cover: f.meta.cover || '', hero: f.meta.hero || '', tags: tagList(f.meta.tags || p.tags) }, f.body);
     } catch (e) { alert(e.message); }
   }
 
@@ -377,6 +394,8 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       $('pvSub').textContent = $('desc').value.trim(); $('pvSub').hidden = !$('desc').value.trim();
       $('pvTags').replaceChildren.apply($('pvTags'), tagList($('tags').value).map(function(t){ return el('li', {}, [el('a', { href: '#', text: t })]); }));
       $('pvMeta').textContent = niceDate($('date').value || today()) + ' · ' + minutes(md.value) + ' min read';
+      var h = cur && cur.hero;
+      $('pvHero').hidden = !h; if (h) $('pvHero').firstChild.src = pending[h] ? pending[h].url : h;
       $('pvBody').innerHTML = render(md.value, true);
       if (window.blogEnhance) window.blogEnhance($('preview'));
     }, 120);
@@ -388,6 +407,35 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   ['date', 'desc', 'tags'].forEach(function(id){ $(id).addEventListener('input', touched); });
   $('cover').addEventListener('change', function(){ cur.cover = this.value; touched(); });
   md.addEventListener('input', function(){ touched(); refreshCover(); });
+
+  // ---------- hero ----------
+  // An uploaded picture, or one of the post's own images, shown big above the title. It's also the
+  // post's card and link-preview image unless a cover image is picked.
+  function showHero(){
+    var h = cur && cur.hero, sel = $('heroPick'), list = images(md.value);
+    $('heroThumb').style.backgroundImage = h ? 'url("' + (pending[h] ? pending[h].url : h) + '")' : '';
+    $('heroThumb').classList.toggle('on', !!h);
+    $('heroRemove').hidden = !h;
+    sel.replaceChildren(el('option', { value: '', text: list.length ? 'Or use an image from the post…' : 'No images in the post yet' }));
+    list.forEach(function(src){ sel.appendChild(el('option', { value: src, text: src.split('/').pop(), selected: src === h ? '' : null })); });
+    sel.disabled = !list.length;
+  }
+  function setHero(path){ cur.hero = path; showHero(); touched(); }
+  $('heroUpload').addEventListener('click', function(){ $('heroFile').click(); });
+  $('heroFile').addEventListener('change', async function(){
+    var f = this.files[0]; this.value = ''; if (!f) return;
+    status('Uploading hero…');
+    try {
+      var out = await shrink(f, 2000);
+      var path = '/blog/images/' + (slugify($('slug').value) || 'post') + '-hero-' + Math.random().toString(36).slice(2, 8) + '.' + out.ext;
+      var res = await api('POST', 'image', { data: await base64(out.blob) });
+      pending[path] = { sha: res.sha, url: URL.createObjectURL(out.blob) };
+      setHero(path);
+    } catch (e) { alert(e.message); status('Unsaved changes'); }
+  });
+  $('heroPick').addEventListener('change', function(){ if (this.value) setHero(this.value); });
+  $('heroRemove').addEventListener('click', function(){ setHero(''); });
+  md.addEventListener('input', function(){ if (cur) showHero(); });
 
   // ---------- toolbar ----------
   function sel(){ return { a: md.selectionStart, b: md.selectionEnd, text: md.value.slice(md.selectionStart, md.selectionEnd) }; }
@@ -456,7 +504,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
 
   // ---------- images ----------
   // Photos are shrunk to at most 1600px wide in the browser before upload; GIFs go up as they are, to keep the animation.
-  function shrink(file){
+  function shrink(file, maxW){
     return new Promise(function(resolve, reject){
       if (file.type === 'image/gif') {
         if (file.size > 3 * 1024 * 1024) { reject(new Error('That GIF is over 3 MB. Try a smaller one.')); return; }
@@ -464,7 +512,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       }
       var img = new Image(), url = URL.createObjectURL(file);
       img.onload = function(){
-        var scale = Math.min(1, 1600 / img.naturalWidth), c = document.createElement('canvas');
+        var scale = Math.min(1, (maxW || 1600) / img.naturalWidth), c = document.createElement('canvas');
         c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
@@ -515,7 +563,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   async function save(publish){
     var m = {
       slug: slugify($('slug').value), title: $('title').value.trim(), date: $('date').value || today(),
-      description: $('desc').value.trim(), cover: $('cover').value, tags: tagList($('tags').value), draft: !publish
+      description: $('desc').value.trim(), cover: $('cover').value, hero: (cur && cur.hero) || '', tags: tagList($('tags').value), draft: !publish
     };
     if (!m.title) { alert('Give the post a title first.'); $('title').focus(); return; }
     if (!m.slug || RESERVED.indexOf(m.slug) > -1) { alert('Pick a different address for this post.'); $('slug').focus(); return; }
@@ -528,7 +576,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     try {
       var all = (await api('GET', 'list')).posts || [];
       if (cur.isNew && all.some(function(p){ return p.slug === m.slug; })) throw new Error('There’s already a post at /blog/' + m.slug + '. Change the address.');
-      var cover = m.cover || images(text)[0] || '';
+      var cover = m.cover || m.hero || images(text)[0] || '';
       var entry = { slug: m.slug, title: m.title, date: m.date, description: m.description, cover: cover, tags: m.tags, minutes: minutes(text), draft: m.draft, updated: Date.now() };
       all = all.filter(function(p){ return p.slug !== m.slug; }).concat([entry]);
 
@@ -539,11 +587,12 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
         { path: 'blog/rss.xml', content: rss(publicList(all)) }
       ];
       if (publish) files.push({ path: 'blog/' + m.slug + '.html', content: page(Object.assign({}, m, { cover: cover }), render(text, false), text) });
-      images(text).forEach(function(src){ if (pending[src]) files.push({ path: src.slice(1), sha: pending[src].sha }); });
+      var uploads = images(text).concat(m.hero && images(text).indexOf(m.hero) < 0 ? [m.hero] : []);
+      uploads.forEach(function(src){ if (pending[src]) files.push({ path: src.slice(1), sha: pending[src].sha }); });
       var deletes = !publish && wasLive ? ['blog/' + m.slug + '.html'] : [];
 
       await api('POST', 'commit', { message: (publish ? (wasLive ? 'Update post: ' : 'Publish post: ') : 'Save draft: ') + m.title, files: files, deletes: deletes });
-      images(text).forEach(function(src){ delete pending[src]; });
+      uploads.forEach(function(src){ delete pending[src]; });
       posts = all;
       fill(Object.assign({ isNew: false }, m), text);
       status(publish ? 'Published. Live at /blog/' + m.slug + ' in about a minute.' : 'Draft saved. Only you can see it here.');
