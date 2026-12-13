@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Site Dashboard</title>
-<meta name="theme-color" content="#030718">
+<title>Control room · Ruytha</title>
+<meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
 <link rel="alternate icon" type="image/png" href="/assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#030718;
@@ -23,10 +23,12 @@
     --surface:rgba(255,255,255,0.05);
     --surface-hover:rgba(255,255,255,0.09);
     --field:rgba(4,8,26,0.55);
-    --accent:#7AA2FF;
-    --accent-strong:#A9C2FF;
-    --accent-2:#A77BFF;
-    --accent-dim:rgba(122,162,255,0.16);
+    --accent:#ffb3d9;
+    --accent-strong:#ffd1e8;
+    --accent-2:#a8d8ff;
+    --accent-dim:rgba(255,179,217,0.14);
+    --pink:#ffb3d9; --blue:#a8d8ff; --lilac:#c9b6ff; --mint:#a2f0d2; --lemon:#ffe58f; --peach:#ffc4a3; --on-pastel:#1a1430;
+    --boing:cubic-bezier(.34,1.56,.64,1);
     --success:#5FD39A;
     --success-dim:rgba(95,211,154,0.14);
     --danger:#FF7A8A;
@@ -37,7 +39,7 @@
     --glass-drop:0 18px 50px rgba(0,0,20,0.45);
     --r:18px;
     --mono:'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    --sans:-apple-system, BlinkMacSystemFont, "SF Pro Text", 'Inter', "Segoe UI", sans-serif;
+    --sans:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;
     color-scheme:dark;
   }
   *{box-sizing:border-box;}
@@ -47,12 +49,12 @@
     background:var(--bg);
     color:var(--text);
     font-family:var(--sans);
-    letter-spacing:-0.01em;
+    letter-spacing:0;
     -webkit-font-smoothing:antialiased;
   }
   button{font-family:inherit;}
   code{font-family:var(--mono);font-size:.92em;background:var(--surface);border:1px solid var(--border);padding:1px 6px;border-radius:6px;}
-  ::selection{background:rgba(122,162,255,0.35);color:#fff;}
+  ::selection{background:rgba(255,179,217,0.35);color:#fff;}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 
   /* ---------- Night sky ---------- */
@@ -94,13 +96,13 @@
   /* ---------- Buttons ---------- */
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:8px;
-    background:linear-gradient(135deg,#6F95FF,#9A74FF);color:#fff;
-    border:1px solid rgba(255,255,255,0.18);font-weight:600;font-size:13.5px;
-    padding:10px 16px;border-radius:12px;cursor:pointer;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 8px 22px rgba(90,110,255,0.30);
-    transition:filter .15s ease,transform .1s ease,box-shadow .2s ease;
+    background:linear-gradient(120deg,var(--pink),var(--blue));color:var(--on-pastel);
+    border:1px solid rgba(255,255,255,0.25);font-weight:700;font-size:13.5px;
+    padding:10px 18px;border-radius:999px;cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.45),0 8px 22px rgba(255,140,200,0.22);
+    transition:filter .15s ease,transform .25s var(--boing),box-shadow .2s ease;
   }
-  .btn:hover{filter:brightness(1.1);box-shadow:inset 0 1px 0 rgba(255,255,255,0.4),0 10px 28px rgba(110,120,255,0.42);}
+  .btn:hover{filter:brightness(1.05);transform:translateY(-2px) rotate(-1deg);box-shadow:inset 0 1px 0 rgba(255,255,255,0.5),0 12px 28px rgba(255,140,200,0.32);}
   .btn:active{transform:scale(0.97);}
   .btn.block{width:100%;}
   .btn.secondary{
@@ -109,7 +111,8 @@
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.18);
   }
   .btn.secondary:hover{background:linear-gradient(150deg,rgba(255,255,255,0.18),rgba(255,255,255,0.07));filter:none;}
-  .btn.small{padding:7px 13px;font-size:12.5px;border-radius:10px;}
+  .btn.small{padding:7px 14px;font-size:12.5px;border-radius:999px;}
+  .btn.danger{background:rgba(255,122,138,0.12);color:var(--danger);border-color:rgba(255,122,138,0.35);box-shadow:none;}
   .btn:disabled{opacity:0.45;cursor:not-allowed;filter:none;}
 
   /* ---------- Lock screen ---------- */
@@ -132,7 +135,7 @@
     box-shadow:0 0 0 5px rgba(122,162,255,0.10),0 0 40px rgba(122,162,255,0.35);
     animation:halo 3.4s ease-in-out infinite;
   }
-  .lock-card h1{font-size:21px;font-weight:700;margin:0 0 6px;letter-spacing:-0.02em;}
+  .lock-card h1{font-size:26px;font-weight:800;margin:0 0 6px;letter-spacing:-0.02em;}
   .lock-card p.sub{color:var(--text-muted);font-size:13.5px;line-height:1.5;margin:0 auto 6px;max-width:30ch;}
   .clerk-slot{min-height:260px;margin:18px -8px 0;display:flex;justify-content:center;text-align:left;}
   .lock-error{color:var(--danger);font-size:13px;min-height:18px;margin:-2px 0 10px;}
@@ -148,7 +151,7 @@
   }
   .brand{display:flex;align-items:center;gap:10px;flex:none;}
   .brand img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--border-strong);}
-  .topbar .title{font-weight:600;font-size:14.5px;letter-spacing:-0.015em;}
+  .topbar .title{font-weight:800;font-size:16px;background:linear-gradient(100deg,var(--pink),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent;}
   .folder-pill{
     display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;
     color:var(--text-muted);background:var(--field);border:1px solid var(--border);
@@ -175,13 +178,15 @@
   }
   .nav-item:hover{background:var(--surface-hover);color:var(--text);}
   .nav-item.active{
-    color:#fff;
-    background:linear-gradient(135deg,rgba(111,149,255,0.30),rgba(154,116,255,0.22));
-    border-color:rgba(255,255,255,0.14);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,0.18);
+    color:var(--on-pastel);font-weight:700;
+    background:var(--pink);
+    border-color:rgba(255,255,255,0.3);
+    box-shadow:0 6px 18px rgba(255,140,200,0.25);
   }
   .nav-item .ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
-  .nav-item.active .ico{color:var(--accent-strong);}
+  .nav-item.active .ico{color:var(--on-pastel);}
+  .nav-item .count{margin-left:auto;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--surface-hover);color:var(--text-muted);}
+  .nav-item.active .count{background:rgba(26,20,48,.15);color:var(--on-pastel);}
   .nav-item.disabled{opacity:0.35;pointer-events:none;}
   .sidebar .grow{flex:1;}
   .site-link{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;font-size:12.5px;color:var(--text-muted);text-decoration:none;border:1px solid var(--border);background:var(--surface);}
@@ -189,9 +194,9 @@
   .site-link .ico{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
 
   .main{flex:1;min-width:0;overflow-y:auto;padding:28px 32px 48px;border-radius:20px;}
-  .panel{max-width:900px;}
+  .panel{max-width:1080px;}
   .panel:not([style*="display: none"]){animation:panel-in .3s cubic-bezier(.16,1,.3,1) both;}
-  .panel h2{font-size:24px;font-weight:700;margin:0 0 6px;letter-spacing:-0.025em;}
+  .panel h2{font-size:30px;font-weight:800;margin:0 0 6px;letter-spacing:-0.02em;}
   .panel p.desc{color:var(--text-muted);font-size:13.5px;line-height:1.6;margin:0 0 22px;max-width:70ch;}
 
   /* ---------- Forms ---------- */
@@ -205,7 +210,7 @@
     transition:border-color .15s ease,box-shadow .15s ease;
   }
   .field input[type="search"]{min-width:240px;}
-  .field input:focus{outline:none;border-color:rgba(122,162,255,0.6);box-shadow:0 0 0 4px rgba(122,162,255,0.15),inset 0 1px 2px rgba(0,0,0,0.3);}
+  .field input:focus{outline:none;border-color:rgba(255,179,217,0.6);box-shadow:0 0 0 4px rgba(255,179,217,0.15),inset 0 1px 2px rgba(0,0,0,0.3);}
   .field input::placeholder{color:var(--text-faint);}
   .settings-card .field input{width:100%;min-width:0;}
   .checks{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
@@ -213,15 +218,20 @@
     display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-muted);cursor:pointer;
     padding:7px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);
   }
-  .check-label:has(input:checked){color:var(--text);border-color:rgba(122,162,255,0.4);background:var(--accent-dim);}
+  .check-label:has(input:checked){color:var(--text);border-color:rgba(255,179,217,0.4);background:var(--accent-dim);}
   .check-label input{accent-color:var(--accent);margin:0;}
 
   /* ---------- Overview ---------- */
   .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
-  .stat-tile{padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);}
-  .stat-tile .num{font-size:28px;font-weight:700;letter-spacing:-0.03em;line-height:1.1;
-    background:linear-gradient(135deg,#fff,var(--accent-strong));-webkit-background-clip:text;background-clip:text;color:transparent;}
-  .stat-tile .lbl{font-size:12px;color:var(--text-muted);margin-top:4px;}
+  .stat-tile{--c:var(--pink);--t:-1.2deg;padding:16px 18px;border-radius:20px;background:var(--c);color:var(--on-pastel);border:1px solid rgba(255,255,255,.3);
+    box-shadow:0 10px 24px rgba(0,0,20,.35);transform:rotate(var(--t));transition:transform .3s var(--boing);}
+  .stat-tile:hover{transform:rotate(0) translateY(-3px);}
+  .stat-tile:nth-child(4n+2){--c:var(--blue);--t:1deg}
+  .stat-tile:nth-child(4n+3){--c:var(--lemon);--t:-.6deg}
+  .stat-tile:nth-child(4n+4){--c:var(--mint);--t:1.4deg}
+  .stat-tile .num{font-size:30px;font-weight:800;letter-spacing:-0.03em;line-height:1.1;}
+  .stat-tile .lbl{font-size:12.5px;font-weight:500;opacity:.8;margin-top:4px;}
+  .stat-tile .live-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2fb86b;margin-right:6px;vertical-align:middle;box-shadow:0 0 0 0 rgba(47,184,107,.6);animation:pulse 1.8s infinite;}
   .overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px;}
   .quick-card{
     display:flex;flex-direction:column;gap:6px;
@@ -229,7 +239,7 @@
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.10);
     transition:transform .2s cubic-bezier(.16,1,.3,1),background .15s ease,border-color .15s ease;
   }
-  .quick-card:hover{background:var(--surface-hover);border-color:rgba(122,162,255,0.45);transform:translateY(-2px);}
+  .quick-card:hover{background:var(--surface-hover);border-color:rgba(255,179,217,0.45);transform:translateY(-3px) rotate(-.6deg);}
   .quick-card .ico{width:20px;height:20px;fill:none;stroke:var(--accent-strong);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px;}
   .quick-card b{font-size:13.5px;}
   .quick-card span{font-size:12px;color:var(--text-muted);line-height:1.45;}
@@ -311,6 +321,81 @@
   .switch[aria-checked="true"] span{translate:22px 0;}
   .switch:disabled{opacity:.45;cursor:not-allowed;}
 
+  /* ---------- Redesign: cards, charts, lists ---------- */
+  .hello{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px;}
+  .hello h2{font-size:clamp(30px,4vw,42px);margin:0;}
+  .hello h2 span{background:linear-gradient(100deg,var(--pink),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .hello p{margin:6px 0 0;color:var(--text-muted);font-size:14px;}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px;}
+  .grid.three{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .card{border:1px solid var(--border);border-radius:20px;background:var(--surface);box-shadow:inset 0 1px 0 rgba(255,255,255,0.08);padding:18px 20px;min-width:0;}
+  .card.wide{grid-column:1/-1;}
+  .card h3{font-size:15px;font-weight:700;margin:0 0 12px;display:flex;align-items:center;gap:8px;}
+  .card h3 .more{margin-left:auto;font-size:12px;font-weight:500;color:var(--text-muted);background:none;border:0;cursor:pointer;padding:0;}
+  .card h3 .more:hover{color:var(--accent);}
+  .muted{color:var(--text-muted);font-size:13px;}
+  .chart{width:100%;height:190px;display:block;}
+  /* chart colours checked for colour-blind separation on this background: pink = views, blue = visitors */
+  .chart .bar{fill:#3f9cf0;}
+  .chart .col:hover .bar, .chart .col.on .bar{fill:#62b0f4;}
+  .chart .hit{fill:transparent;cursor:default;}
+  .chart .col:hover .hit, .chart .col.on .hit{fill:rgba(255,255,255,.04);}
+  .chart .line{fill:none;stroke:#e8609f;stroke-width:2;stroke-linejoin:round;}
+  .chart .dot{fill:#e8609f;stroke:var(--bg);stroke-width:2;}
+  .chart-wrap{position:relative;}
+  .tip{position:absolute;pointer-events:none;background:rgba(10,14,38,.96);border:1px solid var(--border-strong);border-radius:12px;padding:8px 11px;font-size:12.5px;line-height:1.45;white-space:nowrap;transform:translate(-50%,-100%);box-shadow:0 10px 24px rgba(0,0,0,.4);}
+  .tip b{display:block;font-size:12px;color:var(--text-muted);font-weight:500;}
+  .tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;}
+  .chart text{fill:var(--text-faint);font:500 10.5px var(--sans);}
+  .chart .grid-line{stroke:rgba(255,255,255,0.06);}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--text-muted);margin-top:6px;}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;}
+  .rank{list-style:none;margin:0;padding:0;display:grid;gap:6px;}
+  .rank li{position:relative;display:flex;justify-content:space-between;gap:12px;padding:7px 10px;border-radius:10px;font-size:13px;overflow:hidden;}
+  .rank li::before{content:"";position:absolute;inset:0;width:var(--w,0%);background:linear-gradient(90deg,rgba(255,179,217,.16),rgba(168,216,255,.12));border-radius:10px;}
+  .rank li > *{position:relative;}
+  .rank .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .rank .k a{color:inherit;text-decoration:none;}
+  .rank .k a:hover{color:var(--accent);}
+  .rank .v{font-weight:700;font-variant-numeric:tabular-nums;}
+  .seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--field);border:1px solid var(--border);}
+  .seg button{border:0;background:none;color:var(--text-muted);font:600 12.5px var(--sans);padding:6px 14px;border-radius:999px;cursor:pointer;}
+  .seg button[aria-pressed="true"]{background:var(--pink);color:var(--on-pastel);}
+  .health{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
+  .health li{display:flex;align-items:center;gap:10px;font-size:13px;}
+  .health .dot{width:9px;height:9px;border-radius:50%;background:var(--text-faint);flex:none;}
+  .health .ok .dot{background:var(--success);box-shadow:0 0 8px var(--success);}
+  .health .bad .dot{background:var(--danger);box-shadow:0 0 8px var(--danger);}
+  .health .ms{margin-left:auto;color:var(--text-faint);font-family:var(--mono);font-size:12px;}
+  .np-mini{display:flex;align-items:center;gap:12px;}
+  .np-mini img{width:54px;height:54px;border-radius:12px;object-fit:cover;background:var(--surface-hover);flex:none;}
+  .np-mini b{display:block;font-size:14px;}
+  .np-mini span{font-size:12.5px;color:var(--text-muted);}
+  .mini-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;}
+  .mini-list li{font-size:13px;line-height:1.45;}
+  .mini-list b{font-weight:700;}
+  .mini-list small{color:var(--text-faint);}
+  .posts-admin{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
+  .posts-admin li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--field);border:1px solid var(--border);flex-wrap:wrap;}
+  .posts-admin .t{flex:1;min-width:180px;}
+  .posts-admin .t b{display:block;font-size:14px;}
+  .posts-admin .t span{font-size:12px;color:var(--text-muted);}
+  .pill{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--surface-hover);color:var(--text-muted);}
+  .pill.live{background:rgba(162,240,210,.15);color:var(--mint);}
+  .pill.views{background:rgba(168,216,255,.12);color:var(--blue);}
+  .editor-frame[hidden]{display:none;}
+  .editor-frame{width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--border);border-radius:20px;background:rgba(3,7,24,.6);margin-top:14px;display:block;}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:16px;}
+  .toggle-row p{margin:4px 0 0;}
+  .sp-search{margin-left:auto;background:#0a0a0a;border:1px solid var(--border-strong);border-radius:6px;color:var(--text);font:400 13px var(--sans);padding:6px 10px;width:200px;}
+  .sp-search:focus{outline:none;border-color:#8f8f8f;}
+  .lnk{color:var(--text);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;}
+  .lnk:hover{text-decoration-color:var(--text);}
+  .mono{font-family:var(--mono);font-size:12px;color:var(--text-faint);}
+  .empty-mini{color:var(--text-faint);font-size:13px;padding:12px 0;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,184,107,.55)}70%{box-shadow:0 0 0 8px rgba(47,184,107,0)}100%{box-shadow:0 0 0 0 rgba(47,184,107,0)}}
+  @media(max-width:1000px){.grid,.grid.three{grid-template-columns:1fr}}
+
   @keyframes card-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
   @keyframes panel-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   @keyframes halo{0%,100%{box-shadow:0 0 0 5px rgba(122,162,255,0.10),0 0 36px rgba(122,162,255,0.30)}50%{box-shadow:0 0 0 8px rgba(154,116,255,0.08),0 0 52px rgba(154,116,255,0.40)}}
@@ -332,6 +417,124 @@
     .file-list{width:140px}
     .field input[type="text"],.field input[type="search"]{min-width:0;width:100%}
     .field{flex:1 1 220px}
+  }
+  /* =========== Dashboard look: black, hairline borders, Geist =========== */
+  :root{
+    --bg:#000; --text:#ededed; --text-muted:#a1a1a1; --text-faint:#737373;
+    --border:#262626; --border-strong:#3a3a3a; --surface:#0a0a0a; --surface-hover:#141414; --field:#0a0a0a;
+    --accent:#ededed; --accent-strong:#fff; --accent-dim:rgba(255,255,255,.08);
+    --success:#3ecf8e; --success-dim:rgba(62,207,142,.12); --danger:#ff6166; --danger-dim:rgba(255,97,102,.1);
+    --sans:"Geist",-apple-system,"Segoe UI",sans-serif; --mono:"Geist Mono",ui-monospace,Menlo,monospace;
+    --r:12px;
+  }
+  body{background:#000;font-size:14px;}
+  body::before,.stars{display:none;}
+  ::selection{background:rgba(255,255,255,.2);}
+  :focus-visible{outline:2px solid #52a8ff;outline-offset:2px;}
+  .glass{background:#000;border:1px solid var(--border);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+  .glass::after{display:none;}
+  code{background:#111;border-color:var(--border);}
+
+  /* shell: header across the top, sidebar on the left, content on black */
+  #app{padding:0;gap:0;}
+  .topbar{height:56px;border-radius:0;border-width:0 0 1px;padding:0 16px;}
+  .topbar .title{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text);font-weight:600;font-size:14px;}
+  .brand img{width:24px;height:24px;border:0;}
+  .folder-pill{background:transparent;border:1px solid var(--border);border-radius:999px;color:var(--text-muted);}
+  .folder-pill.connected .dot{box-shadow:none;}
+  .shell{gap:0;}
+  .sidebar{width:232px;border-radius:0;border-width:0 1px 0 0;padding:14px 10px;gap:1px;}
+  .nav-label{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-faint);padding:14px 10px 6px;}
+  .nav-item{font-size:14px;padding:7px 10px;border-radius:6px;gap:10px;color:var(--text-muted);}
+  .nav-item:hover{background:var(--surface-hover);color:var(--text);}
+  .nav-item.active{background:#1a1a1a;color:var(--text);font-weight:500;border-color:transparent;box-shadow:none;}
+  .nav-item.active .ico{color:var(--text);}
+  .nav-item .ico{width:16px;height:16px;stroke-width:1.6;}
+  .nav-item .count, .nav-item.active .count{background:#1f1f1f;color:var(--text-muted);font-weight:500;}
+  .site-link{border-radius:6px;background:transparent;}
+  .main{border-radius:0;border:0;padding:32px 40px 64px;}
+  .panel{max-width:1200px;}
+  .panel h2{font-size:28px;font-weight:600;letter-spacing:-.04em;}
+  .panel p.desc{font-size:14px;}
+
+  /* buttons: white primary, outlined secondary, no wobble */
+  .btn{background:#ededed;color:#0a0a0a;border:1px solid #ededed;border-radius:6px;font-weight:500;font-size:14px;padding:0 14px;height:36px;box-shadow:none;transition:background .15s,border-color .15s;}
+  .btn:hover{background:#ccc;border-color:#ccc;filter:none;transform:none;box-shadow:none;}
+  .btn:active{transform:none;}
+  .btn.secondary{background:#0a0a0a;color:var(--text);border-color:var(--border-strong);box-shadow:none;}
+  .btn.secondary:hover{background:#1a1a1a;}
+  .btn.small{height:32px;padding:0 12px;font-size:13px;border-radius:6px;}
+  .btn.danger{background:#0a0a0a;color:var(--danger);border-color:var(--border-strong);}
+  .btn.danger:hover{background:var(--danger-dim);border-color:rgba(255,97,102,.4);}
+
+  /* inputs */
+  .field input[type="text"],.field input[type="search"]{background:#0a0a0a;border-color:var(--border-strong);border-radius:6px;box-shadow:none;font-family:var(--sans);font-size:14px;}
+  .field input:focus{border-color:#8f8f8f;box-shadow:0 0 0 3px rgba(255,255,255,.1);}
+  .check-label{border-radius:6px;background:#0a0a0a;}
+  .check-label:has(input:checked){background:#1a1a1a;border-color:var(--border-strong);}
+
+  /* overview */
+  .hello h2 span{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text);}
+  .hello p{font-size:14px;}
+  .stats{gap:12px;}
+  .stat-tile, .stat-tile:nth-child(n){--t:0deg;background:#0a0a0a;color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:none;transform:none;padding:18px 20px;}
+  .stat-tile:hover{transform:none;border-color:var(--border-strong);}
+  .stat-tile .num{font-size:30px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums;}
+  .stat-tile .lbl{order:-1;font-size:13px;color:var(--text-muted);opacity:1;margin:0 0 6px;}
+  .stat-tile{display:flex;flex-direction:column;}
+  .stat-tile .live-dot{background:var(--success);}
+  .card,.settings-card{background:#0a0a0a;border:1px solid var(--border);border-radius:12px;box-shadow:none;}
+  .card h3{font-size:14px;font-weight:600;}
+  .card h3 .more{font-size:13px;}
+  .card h3 .more:hover{color:var(--text);}
+  .quick-card{background:#0a0a0a;border-radius:12px;box-shadow:none;}
+  .quick-card:hover{background:#111;border-color:var(--border-strong);transform:none;}
+  .quick-card .ico{stroke:var(--text);}
+  .activity{background:#0a0a0a;border-radius:12px;}
+  .activity::before{box-shadow:none;}
+  .empty-state{border-radius:12px;background:#0a0a0a;}
+  .rank li{border-radius:6px;}
+  .rank li::before{background:#161616;border-radius:6px;}
+  .rank .v{font-weight:500;color:var(--text-muted);}
+  .seg{background:#0a0a0a;border-radius:8px;padding:3px;}
+  .seg button{border-radius:5px;font:500 13px var(--sans);}
+  .seg button[aria-pressed="true"]{background:#262626;color:var(--text);}
+  .health .ok .dot,.health .bad .dot{box-shadow:none;}
+  .pill{border-radius:999px;font-weight:500;background:#1a1a1a;}
+  .pill.live{background:rgba(62,207,142,.12);color:var(--success);}
+  .pill.views{background:rgba(82,168,255,.12);color:#52a8ff;}
+  .posts-admin li{background:#0a0a0a;border-radius:12px;padding:14px 16px;}
+  .editor-frame{background:#000;border-radius:12px;border-color:var(--border);}
+  .tip{background:#0a0a0a;border-color:var(--border-strong);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.6);}
+  .chart text{font-family:var(--sans);}
+  .chart .grid-line{stroke:#1f1f1f;}
+  .chart .dot{stroke:#0a0a0a;}
+  .switch{border-color:var(--border-strong);background:#1f1f1f;}
+  .switch[aria-checked="true"]{background:#0a72ef;border-color:#0a72ef;}
+  table.diff th{background:#0a0a0a;backdrop-filter:none;}
+  .scroll-box{border-radius:8px;}
+  .editor-shell{border-radius:12px;}
+  .warn-banner{border-radius:8px;}
+  .setup-banner{border-radius:8px;background:#0a0a0a;border-color:var(--border-strong);color:var(--text-muted);}
+
+  /* sign-in */
+  .lock-card{border-radius:12px;background:#0a0a0a;}
+  .lock-avatar{box-shadow:none;animation:none;border:1px solid var(--border);}
+  .lock-card h1{font-weight:600;letter-spacing:-.03em;}
+  a.btn{text-decoration:none;}
+  .nav-item .count:empty{display:none;}
+  .posts-admin .t span{display:block;}
+  .posts-admin .t .mono{margin-top:2px;}
+    .chart{height:auto;}
+  @media(max-width:700px){
+    .sidebar{width:56px;padding:10px 6px;}
+    .nav-label,.nav-item .count,.site-link span{display:none;}
+    .nav-item{font-size:0;padding:10px;justify-content:center;gap:0;}
+    .nav-item .ico{width:18px;height:18px;}
+    .main{padding:24px 16px;}
+    .hello h2{font-size:26px;}
+    .sp-search{width:100%;margin:8px 0 0;}
+    .card h3{flex-wrap:wrap;}
   }
 </style>
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
@@ -356,7 +559,7 @@
   <div class="topbar glass">
     <div class="brand">
       <img src="/assets/img/avatar.png" alt="" width="30" height="30">
-      <div class="title">Site control room</div>
+      <div class="title">Control room</div>
     </div>
     <div class="folder-pill" id="folderPill">
       <span class="dot"></span>
@@ -370,14 +573,20 @@
 
   <div class="shell">
     <nav class="sidebar glass">
-      <div class="nav-label">Workspace</div>
-      <div class="nav-item active" data-view="overview"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>Overview</div>
-      <div class="nav-item disabled" data-view="publish"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 14.5v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3"/></svg>Publishing</div>
-      <div class="nav-item disabled" data-view="favicon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="m12 7.6 1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4Z"/></svg>Favicon</div>
-      <div class="nav-item disabled" data-view="replace"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>Find &amp; replace</div>
-      <div class="nav-item disabled" data-view="editor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 8 4.4 12l4.2 4M15.4 8l4.2 4-4.2 4M13.4 5l-2.8 14"/></svg>File editor</div>
+      <div class="nav-label">Home</div>
+      <div class="nav-item" data-view="overview"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>Overview</div>
+      <div class="nav-item" data-view="traffic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16"/><path d="m7.5 14 3.5-4 3 2.5 5-6"/></svg>Traffic</div>
+      <div class="nav-label">Content</div>
+      <div class="nav-item" data-view="blog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9.5l4.5 4.5v10.5H5Z"/><path d="M14 4.5V9h4.5M8.5 13h7M8.5 16.5h5"/></svg>Blog<span class="count" id="navPosts"></span></div>
+      <div class="nav-item" data-view="guestbook"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5L19.5 7.5v12H5Z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>Guestbook<span class="count" id="navNotes"></span></div>
+      <div class="nav-item" data-view="spicy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Spicy Lyrics<span class="count" id="navSpicy"></span></div>
       <div class="nav-item" data-view="theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5.6 7.2l12.8 9.6M18.4 7.2 5.6 16.8"/><path d="m9.5 4.8 2.5 2 2.5-2M9.5 19.2l2.5-2 2.5 2"/></svg>Theme</div>
-      <div class="nav-item" data-view="guestbook"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5L19.5 7.5v12H5Z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>Guestbook</div>
+      <div class="nav-label">Site files</div>
+      <div class="nav-item disabled" data-view="editor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 8 4.4 12l4.2 4M15.4 8l4.2 4-4.2 4M13.4 5l-2.8 14"/></svg>File editor</div>
+      <div class="nav-item disabled" data-view="replace"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>Find &amp; replace</div>
+      <div class="nav-item disabled" data-view="favicon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="m12 7.6 1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4Z"/></svg>Favicon</div>
+      <div class="nav-item disabled" data-view="publish"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 14.5v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3"/></svg>Publishing</div>
+      <div class="nav-label">You</div>
       <div class="nav-item" data-view="account"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5a7 7 0 0 1 14 0"/></svg>Account</div>
       <div class="grow"></div>
       <a class="site-link" href="/" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg><span>View live site</span></a>
@@ -386,28 +595,84 @@
     <div class="main glass">
       <!-- OVERVIEW -->
       <div class="panel" data-panel="overview">
-        <h2>Overview</h2>
-        <p class="desc">Changes you make here are committed straight to your GitHub repo, which Vercel will automatically redeploy.</p>
+        <div class="hello">
+          <div><h2 id="helloText">Hi, <span>Ruytha</span></h2><p id="helloSub">Here’s how your site is doing.</p></div>
+          <div class="action-row" style="margin:0"><button class="btn" data-go="blog" data-blog="new">+ New blog post</button><a class="btn secondary" href="/" target="_blank" rel="noopener">Open the site ↗</a></div>
+        </div>
         <div id="overviewError"></div>
-        <div class="empty-state" id="overviewEmpty" style="display:none">
-          <div>Couldn't load your repo yet.</div>
-          <button class="btn" id="retryBtn">Try again</button>
+        <div class="stats">
+          <div class="stat-tile"><div class="num" id="ovToday">–</div><div class="lbl">views today</div></div>
+          <div class="stat-tile"><div class="num" id="ovVisitors">–</div><div class="lbl">visitors today</div></div>
+          <div class="stat-tile"><div class="num" id="ovWeek">–</div><div class="lbl">views, last 7 days</div></div>
+          <div class="stat-tile"><div class="num"><span class="live-dot"></span><span id="ovLive">–</span></div><div class="lbl">on the site right now</div></div>
         </div>
-        <div id="overviewStats" style="display:none">
-          <div class="stats">
-            <div class="stat-tile"><div class="num" id="statTotal">0</div><div class="lbl">files found</div></div>
-            <div class="stat-tile"><div class="num" id="statHtml">0</div><div class="lbl">HTML pages</div></div>
-            <div class="stat-tile"><div class="num" id="statCss">0</div><div class="lbl">CSS files</div></div>
-            <div class="stat-tile"><div class="num" id="statOther">0</div><div class="lbl">other files</div></div>
+        <div class="grid">
+          <div class="card wide"><h3>Last 14 days <button class="more" data-go="traffic">Full traffic →</button></h3><div id="ovChart"><p class="empty-mini">Loading…</p></div><div class="legend"><span><i style="background:#3f9cf0"></i>Views (bars)</span><span><i style="background:#e8609f;border-radius:50%"></i>Visitors (line)</span></div></div>
+          <div class="card"><h3>Top pages, last 14 days</h3><ul class="rank" id="ovPages"><li class="empty-mini">Loading…</li></ul></div>
+          <div class="card"><h3>Site health <button class="more" id="healthAgain">Check again</button></h3><ul class="health" id="ovHealth"></ul></div>
+          <div class="card"><h3>Listening on NyaFM <a class="more" href="/fm" target="_blank" rel="noopener">Open ↗</a></h3><div id="ovMusic" class="np-mini"><span class="muted">Loading…</span></div></div>
+          <div class="card"><h3>Newest guestbook notes <button class="more" data-go="guestbook">All notes →</button></h3><ul class="mini-list" id="ovNotes"><li class="empty-mini">Loading…</li></ul></div>
+          <div class="card"><h3>Blog <button class="more" data-go="blog">Manage →</button></h3><ul class="mini-list" id="ovPosts"><li class="empty-mini">Loading…</li></ul></div>
+          <div class="card"><h3>Quick switches</h3>
+            <div class="toggle-row"><div><b>🎄 Christmas theme</b><p class="muted" id="ovXmasState">Checking…</p></div><button class="btn secondary small" data-go="theme">Change</button></div>
           </div>
-          <p class="desc" style="margin-top:22px;">Pick a tool: swap your favicon across every page, run a find &amp; replace across the site, or open a single file to edit directly.</p>
-          <div class="overview-grid">
-            <button class="quick-card" data-go="editor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 8 4.4 12l4.2 4M15.4 8l4.2 4-4.2 4M13.4 5l-2.8 14"/></svg><b>Edit a file</b><span>Open a precise code editor with conflict protection.</span></button>
-            <button class="quick-card" data-go="replace"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg><b>Bulk update</b><span>Preview every match before publishing.</span></button>
-            <button class="quick-card" data-go="favicon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="m12 7.6 1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4Z"/></svg><b>Brand assets</b><span>Keep the favicon consistent across pages.</span></button>
-          </div>
-          <div class="activity" id="activityFeed"><span><strong>Ready to publish.</strong> Changes are committed directly to the configured GitHub branch.</span></div>
         </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>Site files</h3>
+          <div class="empty-state" id="overviewEmpty" style="display:none">
+            <div>Couldn't load your repo yet.</div>
+            <button class="btn" id="retryBtn">Try again</button>
+          </div>
+          <div id="overviewStats" style="display:none">
+            <p class="muted" style="margin:0 0 12px"><span id="statTotal">0</span> files · <span id="statHtml">0</span> pages · <span id="statCss">0</span> stylesheets · <span id="statOther">0</span> other</p>
+            <div class="overview-grid">
+              <button class="quick-card" data-go="editor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 8 4.4 12l4.2 4M15.4 8l4.2 4-4.2 4M13.4 5l-2.8 14"/></svg><b>Edit a file</b><span>Open any page or stylesheet and change it.</span></button>
+              <button class="quick-card" data-go="replace"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg><b>Find &amp; replace</b><span>Change text everywhere, with a preview first.</span></button>
+              <button class="quick-card" data-go="publish"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 14.5v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3"/></svg><b>Deploy</b><span>Push the live site again if something looks stuck.</span></button>
+            </div>
+            <div class="activity" id="activityFeed"><span><strong>Ready.</strong> Changes are committed to GitHub, then Vercel updates the site.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRAFFIC -->
+      <div class="panel" data-panel="traffic" style="display:none;">
+        <div class="hello">
+          <div><h2>Traffic</h2><p>Page views on ruytha.dev, counted by the site itself. No cookies, and nothing that identifies anyone is kept.</p></div>
+          <div class="seg" id="rangeSeg" role="group" aria-label="Time range"><button type="button" data-days="7">7 days</button><button type="button" data-days="30" aria-pressed="true">30 days</button><button type="button" data-days="90">90 days</button></div>
+        </div>
+        <div id="trafficError"></div>
+        <div class="stats">
+          <div class="stat-tile"><div class="num" id="trViews">–</div><div class="lbl">page views</div></div>
+          <div class="stat-tile"><div class="num" id="trVisitors">–</div><div class="lbl">visitors</div></div>
+          <div class="stat-tile"><div class="num" id="trPer">–</div><div class="lbl">pages per visitor</div></div>
+          <div class="stat-tile"><div class="num"><span class="live-dot"></span><span id="trLive">–</span></div><div class="lbl">on the site right now</div></div>
+        </div>
+        <div class="grid">
+          <div class="card wide"><h3>Views and visitors per day</h3><div id="trChart"></div><div class="legend"><span><i style="background:#3f9cf0"></i>Views (bars)</span><span><i style="background:#e8609f;border-radius:50%"></i>Visitors (line)</span></div></div>
+          <div class="card"><h3>Top pages</h3><ul class="rank" id="trPages"></ul></div>
+          <div class="card"><h3>Where visitors came from</h3><ul class="rank" id="trRefs"></ul></div>
+          <div class="card"><h3>Countries</h3><ul class="rank" id="trCountries"></ul></div>
+          <div class="card"><h3>Devices</h3><ul class="rank" id="trDevices"></ul></div>
+          <div class="card wide">
+            <div class="toggle-row">
+              <div><b>Don’t count my visits</b><p class="muted">Leaves this browser out of the numbers. Turn it on in each browser you use.</p></div>
+              <button class="switch" id="noCountSwitch" type="button" role="switch" aria-checked="false" aria-label="Don’t count my visits"><span></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOG -->
+      <div class="panel" data-panel="blog" style="display:none;">
+        <div class="hello">
+          <div><h2>Blog</h2><p>Write, edit and publish posts. Posts go live about a minute after you publish.</p></div>
+          <div class="action-row" style="margin:0"><button class="btn" id="blogNewBtn">+ New post</button><a class="btn secondary" href="/blog" target="_blank" rel="noopener">View blog ↗</a></div>
+        </div>
+        <div id="blogError"></div>
+        <ul class="posts-admin" id="blogPosts"><li class="empty-mini">Loading posts…</li></ul>
+        <iframe class="editor-frame" id="blogFrame" title="Blog editor" hidden></iframe>
       </div>
 
       <!-- PUBLISHING -->
@@ -479,6 +744,40 @@
               <button class="btn small" id="saveFileBtn" disabled>Save (commit)</button>
             </div>
             <textarea id="editorArea" placeholder="Select a file on the left to edit it…" spellcheck="false" disabled></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- SPICY LYRICS -->
+      <div class="panel" data-panel="spicy" style="display:none;">
+        <div class="hello">
+          <div><h2>Spicy Lyrics <span class="pill" style="font-size:13px;vertical-align:middle">Ruytha Edition</span></h2><p>Your lyric edits and piano parts for the Spotify extension. Spicy Lyrics reads them straight from this site.</p></div>
+          <div class="action-row" style="margin:0"><a class="btn" href="/edits/editor" target="_blank" rel="noopener">Open Edit Studio ↗</a><a class="btn secondary" href="/edits/piano" target="_blank" rel="noopener">Upload a piano part ↗</a></div>
+        </div>
+        <div id="spicyError"></div>
+        <div class="stats">
+          <div class="stat-tile"><div class="num" id="spEdits">–</div><div class="lbl">lyric edits</div></div>
+          <div class="stat-tile"><div class="num" id="spParts">–</div><div class="lbl">piano parts</div></div>
+          <div class="stat-tile"><div class="num" id="spNotes">–</div><div class="lbl">piano notes in total</div></div>
+          <div class="stat-tile"><div class="num" id="spLast" style="font-size:20px;line-height:36px">–</div><div class="lbl">last change</div></div>
+        </div>
+        <div class="grid">
+          <div class="card wide">
+            <h3>Lyric edits <span class="muted" style="font-weight:400" id="spEditsNote"></span><input type="search" id="spFilter" placeholder="Search songs…" class="sp-search"></h3>
+            <ul class="posts-admin" id="spEditList"><li class="empty-mini">Loading…</li></ul>
+          </div>
+          <div class="card wide">
+            <h3>Piano parts</h3>
+            <ul class="posts-admin" id="spPartList"><li class="empty-mini">Loading…</li></ul>
+          </div>
+          <div class="card"><h3>Is it working? <button class="more" id="spHealthAgain">Check again</button></h3><ul class="health" id="spHealth"></ul></div>
+          <div class="card"><h3>Links</h3>
+            <ul class="mini-list">
+              <li><a class="lnk" href="/spicy" target="_blank" rel="noopener">ruytha.dev/spicy</a><br><small>Goes to the Ruytha Edition page on spicylyrics.org</small></li>
+              <li><a class="lnk" href="/edits/editor" target="_blank" rel="noopener">Edit Studio</a><br><small>Make or change a song’s lyric edit</small></li>
+              <li><a class="lnk" href="/edits/piano" target="_blank" rel="noopener">Piano Practice uploads</a><br><small>Add a .mid file for a song</small></li>
+              <li><a class="lnk" href="/api/edits" target="_blank" rel="noopener">/api/edits</a> · <a class="lnk" href="/api/midi" target="_blank" rel="noopener">/api/midi</a><br><small>What Spicy Lyrics reads (public)</small></li>
+            </ul>
           </div>
         </div>
       </div>
@@ -650,6 +949,7 @@
   }
 
   async function boot(){
+    loadOverview();
     try {
       const cfg = await apiGet('/api/config');
       document.getElementById('folderPath').textContent = `${cfg.owner}/${cfg.repo} @ ${cfg.branch}`;
@@ -717,12 +1017,299 @@
       item.classList.add('active');
       document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
       document.querySelector('.panel[data-panel="' + item.dataset.view + '"]').style.display = 'block';
+      document.querySelector('.main').scrollTop = 0;
+      if(item.dataset.view !== 'overview' && VIEW_LOAD[item.dataset.view]) VIEW_LOAD[item.dataset.view]();
     });
   });
   document.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => {
     const item = document.querySelector('.nav-item[data-view="' + button.dataset.go + '"]');
     if(item) item.click();
+    if(button.dataset.blog === 'new') openEditor('new');
   }));
+
+
+  // ---------- Dashboard: overview, traffic, blog ----------
+  const $id = (x) => document.getElementById(x);
+  const fmt = (n) => Number(n || 0).toLocaleString();
+  const COUNTRY = (() => { try { return new Intl.DisplayNames(['en'], {type: 'region'}); } catch(e){ return null; } })();
+  function countryName(c){ if(c === '??') return 'Unknown'; try { return (COUNTRY && COUNTRY.of(c)) || c; } catch(e){ return c; } }
+  function shortDay(d){ return new Date(d + 'T12:00:00').toLocaleDateString(undefined, {day: 'numeric', month: 'short'}); }
+  function longDay(d){ return new Date(d + 'T12:00:00').toLocaleDateString(undefined, {weekday: 'short', day: 'numeric', month: 'short'}); }
+  function ago(ms){
+    const s = Math.max(0, (Date.now() - ms) / 1000);
+    if(s < 90) return 'just now';
+    if(s < 3600) return Math.round(s / 60) + ' min ago';
+    if(s < 86400) return Math.round(s / 3600) + ' h ago';
+    return Math.round(s / 86400) + ' d ago';
+  }
+  function rankList(target, rows, opts = {}){
+    const el = $id(target);
+    if(!rows || !rows.length){ el.innerHTML = '<li class="empty-mini">Nothing yet.</li>'; return; }
+    const max = rows[0].count || 1;
+    el.innerHTML = rows.slice(0, opts.limit || 10).map(r => {
+      const label = opts.label ? opts.label(r.name) : r.name;
+      const inner = opts.link ? '<a href="' + escapeHtml(opts.link(r.name)) + '" target="_blank" rel="noopener">' + escapeHtml(label) + '</a>' : escapeHtml(label);
+      return '<li style="--w:' + Math.max(3, Math.round(r.count / max * 100)) + '%"><span class="k" title="' + escapeHtml(label) + '">' + inner + '</span><span class="v">' + fmt(r.count) + '</span></li>';
+    }).join('');
+  }
+
+  // Bars for views, a line for visitors, on one shared count axis; hover a day for its numbers.
+  function drawChart(target, days){
+    const host = $id(target);
+    if(!days.length || !days.some(d => d.views)){ host.innerHTML = '<p class="empty-mini">No visits counted yet. They’ll show up here as people open the site.</p>'; return; }
+    const W = 720, H = 190, L = 34, R = 8, T = 10, B = 24;
+    const max = Math.max(4, ...days.map(d => d.views));
+    const step = Math.pow(10, Math.floor(Math.log10(max))) || 1;
+    const top = Math.ceil(max / step) * step;
+    const y = (v) => T + (H - T - B) * (1 - v / top);
+    const slot = (W - L - R) / days.length, bw = Math.max(3, Math.min(26, slot - 4));
+    const cx = (i) => L + slot * i + slot / 2;
+    let g = '';
+    [0, top / 2, top].forEach(v => { g += '<line class="grid-line" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text x="' + (L - 6) + '" y="' + (y(v) + 3.5) + '" text-anchor="end">' + fmt(Math.round(v)) + '</text>'; });
+    const every = Math.ceil(days.length / 8);
+    let cols = '';
+    days.forEach((d, i) => {
+      const h = Math.max(0, (H - B) - y(d.views)), r = Math.min(4, bw / 2, h);
+      const x0 = cx(i) - bw / 2, yb = H - B;
+      // rounded top, square bottom on the baseline
+      const bar = h > 0 ? '<path class="bar" d="M' + x0 + ',' + yb + 'V' + (yb - h + r) + 'q0,-' + r + ' ' + r + ',-' + r + 'H' + (x0 + bw - r) + 'q' + r + ',0 ' + r + ',' + r + 'V' + yb + 'Z"/>' : '';
+      cols += '<g class="col" data-i="' + i + '"><rect class="hit" x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + (H - T - B) + '"/>' + bar + '</g>';
+      if((i % every === 0 && days.length - 1 - i >= every * 0.7) || i === days.length - 1) g += '<text x="' + cx(i) + '" y="' + (H - 7) + '" text-anchor="middle">' + escapeHtml(shortDay(d.date)) + '</text>';
+    });
+    const pts = days.map((d, i) => cx(i) + ',' + y(d.visitors)).join(' ');
+    const dots = days.length <= 31 ? days.map((d, i) => '<circle class="dot" cx="' + cx(i) + '" cy="' + y(d.visitors) + '" r="4"/>').join('') : '';
+    host.innerHTML = '<div class="chart-wrap"><svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Views and visitors per day">' + g + cols +
+      '<polyline class="line" points="' + pts + '"/>' + dots + '</svg><div class="tip" hidden></div></div>' +
+      '<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Show as a table</summary><div class="scroll-box" style="margin-top:8px;max-height:240px"><table class="diff"><thead><tr><th>Day</th><th>Views</th><th>Visitors</th></tr></thead><tbody>' +
+      days.slice().reverse().map(d => '<tr><td>' + escapeHtml(longDay(d.date)) + '</td><td>' + fmt(d.views) + '</td><td>' + fmt(d.visitors) + '</td></tr>').join('') + '</tbody></table></div></details>';
+    const svg = host.querySelector('svg'), tip = host.querySelector('.tip');
+    svg.addEventListener('pointermove', (e) => {
+      const col = e.target.closest('.col');
+      svg.querySelectorAll('.col.on').forEach(c => c !== col && c.classList.remove('on'));
+      if(!col){ tip.hidden = true; return; }
+      col.classList.add('on');
+      const d = days[+col.dataset.i], box = svg.getBoundingClientRect(), k = box.width / W;
+      tip.innerHTML = '<b>' + escapeHtml(longDay(d.date)) + '</b><i style="background:#3f9cf0"></i>' + fmt(d.views) + ' views<br><i style="background:#e8609f;border-radius:50%"></i>' + fmt(d.visitors) + ' visitors';
+      tip.style.left = Math.min(Math.max(cx(+col.dataset.i) * k, 70), box.width - 70) + 'px';
+      tip.style.top = (y(Math.max(d.views, d.visitors)) * k - 8) + 'px';
+      tip.hidden = false;
+    });
+    svg.addEventListener('pointerleave', () => { tip.hidden = true; svg.querySelectorAll('.col.on').forEach(c => c.classList.remove('on')); });
+  }
+
+  async function getAnalytics(days){ return apiGet('/api/stats?id=analytics&days=' + days); }
+
+  // Overview
+  function greet(){
+    const h = new Date().getHours();
+    const hi = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    const name = (clerk && clerk.user && (clerk.user.firstName || clerk.user.username)) || 'Ruytha';
+    $id('helloText').innerHTML = escapeHtml(hi) + ', <span>' + escapeHtml(name) + '</span>';
+  }
+  async function loadOverview(){
+    greet();
+    getAnalytics(14).then(a => {
+      const t = a.days[a.days.length - 1] || {views: 0, visitors: 0};
+      $id('ovToday').textContent = fmt(t.views);
+      $id('ovVisitors').textContent = fmt(t.visitors);
+      $id('ovWeek').textContent = fmt(a.days.slice(-7).reduce((s, d) => s + d.views, 0));
+      $id('ovLive').textContent = fmt(a.live);
+      $id('helloSub').textContent = t.views ? fmt(t.views) + ' page views so far today.' : 'Nobody has visited yet today.';
+      drawChart('ovChart', a.days);
+      rankList('ovPages', a.pages, {limit: 6, link: (p) => p});
+    }).catch(e => {
+      $id('ovChart').innerHTML = '<p class="empty-mini">Couldn’t load visitor numbers: ' + escapeHtml(e.message) + '</p>';
+      $id('ovPages').innerHTML = '';
+    });
+    checkHealth();
+    loadMusic();
+    fetch('/api/guestbook', {headers: {accept: 'application/json'}}).then(r => r.json()).then(d => {
+      const list = (d.entries || []);
+      $id('navNotes').textContent = list.length || '';
+      $id('ovNotes').innerHTML = list.length ? list.slice(0, 3).map(e => '<li><b>' + escapeHtml(String(e.sticker || '') + ' ' + e.name) + '</b> <small>' + ago(e.t) + '</small><br>' + escapeHtml(String(e.msg).slice(0, 140)) + '</li>').join('') : '<li class="empty-mini">No notes yet.</li>';
+    }).catch(() => { $id('ovNotes').innerHTML = '<li class="empty-mini">Couldn’t load the guestbook.</li>'; });
+    loadPosts();
+    fetch('/api/stats?id=theme', {cache: 'no-store'}).then(r => r.json()).then(d => {
+      $id('ovXmasState').textContent = d.theme === 'christmas' ? 'On: visitors see snow and lights.' : 'Off.';
+    }).catch(() => { $id('ovXmasState').textContent = 'Couldn’t check.'; });
+  }
+  async function loadMusic(){
+    const box = $id('ovMusic');
+    try {
+      const [np, rec] = await Promise.all([
+        fetch('/v1/users/Ruytha/now-playing', {headers: {accept: 'application/json'}}).then(r => r.json()).catch(() => ({})),
+        fetch('/v1/users/Ruytha/recent?limit=1', {headers: {accept: 'application/json'}}).then(r => r.json())
+      ]);
+      const playing = np && np.playing && np.track;
+      const t = playing ? np.track : (rec.scrobbles || [])[0];
+      if(!t){ box.innerHTML = '<span class="muted">Nothing scrobbled yet.</span>'; return; }
+      box.innerHTML = (t.image ? '<img src="' + escapeHtml(t.image) + '" alt="">' : '<img alt="">') +
+        '<div><b>' + escapeHtml(t.track) + '</b><span>' + escapeHtml(t.artist) + ' · ' + (playing ? 'playing now' : ago(t.timestamp * 1000)) + '</span></div>';
+    } catch(e) { box.innerHTML = '<span class="muted">NyaFM didn’t answer.</span>'; }
+  }
+  const CHECKS = [
+    ['Home page', '/'], ['Blog', '/blog'], ['NyaFM', '/v1/users/Ruytha/recent?limit=1'],
+    ['Guestbook', '/api/guestbook'], ['Theme switch', '/api/stats?id=theme'], ['RSS feed', '/blog/rss.xml']
+  ];
+  async function checkHealth(){
+    const ul = $id('ovHealth');
+    ul.innerHTML = CHECKS.map((c, i) => '<li id="hc' + i + '"><span class="dot"></span>' + escapeHtml(c[0]) + '<span class="ms">checking…</span></li>').join('');
+    await Promise.all(CHECKS.map(async ([, url], i) => {
+      const li = $id('hc' + i), t0 = performance.now();
+      try {
+        const r = await fetch(url, {cache: 'no-store', headers: {accept: url.startsWith('/api') || url.startsWith('/v1') ? 'application/json' : 'text/html'}});
+        li.className = r.ok ? 'ok' : 'bad';
+        li.querySelector('.ms').textContent = r.ok ? Math.round(performance.now() - t0) + ' ms' : 'error ' + r.status;
+      } catch(e) { li.className = 'bad'; li.querySelector('.ms').textContent = 'no answer'; }
+    }));
+  }
+  $id('healthAgain').addEventListener('click', checkHealth);
+
+  // Traffic
+  let trafficDays = 30;
+  async function loadTraffic(){
+    $id('trafficError').innerHTML = '';
+    document.querySelectorAll('#rangeSeg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.days === trafficDays)));
+    try {
+      const a = await getAnalytics(trafficDays);
+      $id('trViews').textContent = fmt(a.views);
+      $id('trVisitors').textContent = fmt(a.visitors);
+      $id('trPer').textContent = a.visitors ? (a.views / a.visitors).toFixed(1) : '–';
+      $id('trLive').textContent = fmt(a.live);
+      drawChart('trChart', a.days);
+      rankList('trPages', a.pages, {link: (p) => p});
+      rankList('trRefs', a.referrers, {link: (h) => 'https://' + h});
+      rankList('trCountries', a.countries, {label: countryName});
+      rankList('trDevices', a.devices, {label: (d) => d[0].toUpperCase() + d.slice(1)});
+    } catch(e) {
+      $id('trafficError').innerHTML = '<div class="warn-banner">Couldn’t load visitor numbers: ' + escapeHtml(e.message) + '</div>';
+    }
+  }
+  $id('rangeSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if(b){ trafficDays = +b.dataset.days; loadTraffic(); } });
+  const noCount = $id('noCountSwitch');
+  function showNoCount(){ let on = false; try { on = localStorage.getItem('ruytha-nocount') === '1'; } catch(e){} noCount.setAttribute('aria-checked', String(on)); }
+  noCount.addEventListener('click', () => {
+    const on = noCount.getAttribute('aria-checked') !== 'true';
+    try { on ? localStorage.setItem('ruytha-nocount', '1') : localStorage.removeItem('ruytha-nocount'); } catch(e){}
+    showNoCount();
+  });
+  showNoCount();
+
+  // Blog: list here, the editor itself runs in the frame below it
+  let blogPosts = [];
+  async function loadPosts(){
+    try {
+      blogPosts = (await apiGet('/api/blog?action=list')).posts || [];
+      blogPosts.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      $id('navPosts').textContent = blogPosts.length || '';
+      $id('ovPosts').innerHTML = blogPosts.length ? blogPosts.slice(0, 3).map(p => '<li><b>' + escapeHtml(p.title) + '</b> <small>' + escapeHtml(p.date) + (p.draft ? ' · draft' : '') + '</small></li>').join('') : '<li class="empty-mini">No posts yet.</li>';
+      renderPosts();
+    } catch(e) {
+      $id('ovPosts').innerHTML = '<li class="empty-mini">Couldn’t load posts.</li>';
+      $id('blogPosts').innerHTML = '';
+      $id('blogError').innerHTML = '<div class="warn-banner">Couldn’t load your posts: ' + escapeHtml(e.message) + '</div>';
+    }
+  }
+  function renderPosts(){
+    const ul = $id('blogPosts');
+    if(!blogPosts.length){ ul.innerHTML = '<li class="empty-mini">No posts yet. Press “New post” to write your first one.</li>'; return; }
+    ul.innerHTML = blogPosts.map(p => '<li><div class="t"><b>' + escapeHtml(p.title) + '</b><span>' + escapeHtml(p.date) + ' · /blog/' + escapeHtml(p.slug) + ((p.tags || []).length ? ' · ' + p.tags.map(t => '#' + escapeHtml(t)).join(' ') : '') + '</span></div>' +
+      '<span class="pill views" data-views="' + escapeHtml(p.slug) + '" title="Views in the last 30 days">… views</span>' +
+      '<span class="pill' + (p.draft ? '' : ' live') + '">' + (p.draft ? 'Draft' : 'Live') + '</span>' +
+      (p.draft ? '' : '<a class="btn secondary small" href="/blog/' + escapeHtml(p.slug) + '" target="_blank" rel="noopener">View</a>') +
+      '<button class="btn small" data-edit="' + escapeHtml(p.slug) + '">Edit</button>' +
+      '<button class="btn danger small" data-delete="' + escapeHtml(p.slug) + '">Delete</button></li>').join('');
+    getAnalytics(30).then(a => {
+      const by = {}; a.pages.forEach(r => { by[r.name] = r.count; });
+      ul.querySelectorAll('[data-views]').forEach(el => { el.textContent = fmt(by['/blog/' + el.dataset.views] || 0) + ' views'; });
+    }).catch(() => ul.querySelectorAll('[data-views]').forEach(el => el.remove()));
+  }
+  // The blog editor runs in a frame under the list: shown while writing, hidden again on "← Posts".
+  function openEditor(hash){
+    const frame = $id('blogFrame');
+    if(!frame.getAttribute('src')) frame.setAttribute('src', '/blog/write?embed=1#' + hash);
+    else frame.contentWindow.location.hash = hash;
+    if(/^delete=/.test(hash)) return;
+    frame.hidden = false;
+    frame.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+  $id('blogNewBtn').addEventListener('click', () => openEditor('new'));
+  $id('blogPosts').addEventListener('click', (e) => {
+    const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-delete]');
+    if(ed) openEditor('edit=' + ed.dataset.edit);
+    if(del) openEditor('delete=' + del.dataset.delete);   // the editor asks to confirm, then deletes
+  });
+  window.addEventListener('message', (e) => {
+    if(e.origin !== location.origin || !e.data) return;
+    if(e.data.type === 'blog-changed') setTimeout(loadPosts, 1500);
+    if(e.data.type === 'blog-closed'){ $id('blogFrame').hidden = true; document.querySelector('.main').scrollTop = 0; loadPosts(); }
+  });
+
+
+  // Spicy Lyrics: Ruytha Edition (edits and piano parts live in NyaFM's /api/edits and /api/midi)
+  let spEdits = [], spParts = [];
+  const kb = (n) => n >= 1024 ? (n / 1024).toFixed(n >= 10240 ? 0 : 1) + ' KB' : (n || 0) + ' B';
+  function spRow(x, kind){
+    const info = kind === 'edit' ? kb(x.size) : fmt(x.notes) + ' notes · ' + kb(x.size);
+    return '<li><div class="t"><b>' + escapeHtml(x.title || 'Untitled') + '</b><span>' + escapeHtml(x.artist || 'Unknown artist') + ' · ' + info + ' · changed ' + (x.updatedAt ? ago(x.updatedAt) : 'some time ago') + '</span><span class="mono">' + escapeHtml(x.trackId) + '</span></div>' +
+      '<a class="btn secondary small" href="https://open.spotify.com/track/' + encodeURIComponent(x.trackId) + '" target="_blank" rel="noopener">Spotify ↗</a>' +
+      '<a class="btn secondary small" href="/api/' + (kind === 'edit' ? 'edits' : 'midi') + '/' + encodeURIComponent(x.trackId) + '" target="_blank" rel="noopener">Data</a>' +
+      '<button class="btn danger small" data-sp-del="' + kind + ':' + escapeHtml(x.trackId) + '">Delete</button></li>';
+  }
+  function renderSpicy(){
+    const q = ($id('spFilter').value || '').toLowerCase();
+    const list = spEdits.filter(x => !q || (x.title + ' ' + x.artist + ' ' + x.trackId).toLowerCase().includes(q));
+    $id('spEditList').innerHTML = list.length ? list.map(x => spRow(x, 'edit')).join('') : '<li class="empty-mini">' + (spEdits.length ? 'No songs match.' : 'No lyric edits yet. Make one in the Edit Studio.') + '</li>';
+    $id('spPartList').innerHTML = spParts.length ? spParts.map(x => spRow(x, 'midi')).join('') : '<li class="empty-mini">No piano parts yet.</li>';
+  }
+  async function loadSpicy(){
+    $id('spicyError').innerHTML = '';
+    try {
+      const [e, m] = await Promise.all([
+        fetch('/api/edits', {cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(new Error('edits: ' + r.status))),
+        fetch('/api/midi', {cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(new Error('piano parts: ' + r.status)))
+      ]);
+      spEdits = e.edits || []; spParts = m.parts || [];
+      $id('spEdits').textContent = fmt(spEdits.length);
+      $id('spParts').textContent = fmt(spParts.length);
+      $id('spNotes').textContent = fmt(spParts.reduce((s, x) => s + (x.notes || 0), 0));
+      const last = Math.max(0, ...spEdits.concat(spParts).map(x => x.updatedAt || 0));
+      $id('spLast').textContent = last ? ago(last) : '–';
+      $id('navSpicy').textContent = (spEdits.length + spParts.length) || '';
+      $id('spEditsNote').textContent = spEdits.length ? '· ' + spEdits.length : '';
+      renderSpicy();
+    } catch(err) {
+      $id('spicyError').innerHTML = '<div class="warn-banner">Couldn’t load Spicy Lyrics data: ' + escapeHtml(err.message) + '</div>';
+      $id('spEditList').innerHTML = ''; $id('spPartList').innerHTML = '';
+    }
+    spHealth();
+  }
+  const SP_CHECKS = [['Lyric edits API', '/api/edits'], ['Piano parts API', '/api/midi'], ['Ruytha Edition page', '/spicy']];
+  async function spHealth(){
+    const ul = $id('spHealth');
+    ul.innerHTML = SP_CHECKS.map((c, i) => '<li id="sp' + i + '"><span class="dot"></span>' + escapeHtml(c[0]) + '<span class="ms">checking…</span></li>').join('');
+    await Promise.all(SP_CHECKS.map(async ([, url], i) => {
+      const li = $id('sp' + i), t0 = performance.now();
+      try {
+        const r = await fetch(url, {cache: 'no-store'});
+        const ok = r.ok;
+        li.className = ok ? 'ok' : 'bad';
+        li.querySelector('.ms').textContent = ok ? Math.round(performance.now() - t0) + ' ms' : 'error ' + r.status;
+      } catch(e) { li.className = 'bad'; li.querySelector('.ms').textContent = 'no answer'; }
+    }));
+  }
+  $id('spHealthAgain').addEventListener('click', spHealth);
+  $id('spFilter').addEventListener('input', renderSpicy);
+  $id('spicyError').parentElement.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-sp-del]'); if(!b) return;
+    const [kind, id] = b.dataset.spDel.split(':');
+    const item = (kind === 'edit' ? spEdits : spParts).find(x => x.trackId === id) || {};
+    if(!confirm('Delete the ' + (kind === 'edit' ? 'lyric edit' : 'piano part') + ' for “' + (item.title || id) + '”? Spicy Lyrics stops showing it straight away, and it can’t be undone.')) return;
+    b.disabled = true; b.textContent = 'Deleting…';
+    try { await apiSend('/api/' + (kind === 'edit' ? 'edits' : 'midi') + '/' + encodeURIComponent(id), 'DELETE', {}); await loadSpicy(); }
+    catch(err) { b.disabled = false; b.textContent = 'Delete'; $id('spicyError').innerHTML = '<div class="warn-banner">' + escapeHtml(err.message) + '</div>'; }
+  });
+  const VIEW_LOAD = { overview: loadOverview, traffic: loadTraffic, blog: loadPosts, spicy: loadSpicy };
 
   // ---------- Guestbook moderation ----------
   function gbEsc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }

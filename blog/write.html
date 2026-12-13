@@ -87,7 +87,18 @@
     #preview{max-height:none}
     .toolbar .lbl{display:none}
   }
+  /* Opened inside the admin's Blog tab (?embed=1): the admin supplies the header. */
+  html.embed, html.embed body{background:#000}
+  html.embed body{--line:#262626;--surface:#0a0a0a;--surface-2:#1a1a1a;--text:#ededed;--muted:#a1a1a1;--accent:#ededed;--accent-ink:#0a0a0a;font-family:"Geist",-apple-system,"Segoe UI",sans-serif}
+  html.embed body::before, html.embed body::after, html.embed .stars{display:none}
+  html.embed .btn{border-radius:6px;font-family:inherit;font-weight:500}
+  html.embed .in{background:#0a0a0a;border-color:#333;border-radius:6px;font-family:inherit}
+  html.embed .panel{border-radius:12px}
+  html.embed #listView{display:none !important}
+  html.embed .w > .bar, html.embed .w > .foot{display:none}
+  html.embed .w{padding:0 4px;max-width:none}
 </style>
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');</script>
 </head>
 <body>
 <div class="w">
@@ -307,7 +318,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       '<div class="byline"><img src="/assets/img/avatar-96.jpg" alt="" width="40" height="40"><span><b>Ruytha</b><small><time datetime="' + esc(m.date) + '">' + esc(niceDate(m.date)) + '</time> · ' + mins + ' min read</small></span></div>\n' +
       '<div class="prose">\n' + html + '\n</div>\n</article>\n' +
       '</main>\n' +
-      '<footer class="foot"><a href="/blog">← All posts</a><a href="/blog/rss.xml">RSS feed</a><a href="/">ruytha.dev</a></footer>\n</div>\n<script src="/blog/post.js?v=1" defer><\/script>\n</body>\n</html>\n';
+      '<footer class="foot"><a href="/blog">← All posts</a><a href="/blog/rss.xml">RSS feed</a><a href="/">ruytha.dev</a></footer>\n</div>\n<script src="/blog/post.js?v=1" defer><\/script>\n<script src="/assets/hit.js" defer><\/script>\n</body>\n</html>\n';
   }
 
   // ---------- views ----------
@@ -536,13 +547,14 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       posts = all;
       fill(Object.assign({ isNew: false }, m), text);
       status(publish ? 'Published. Live at /blog/' + m.slug + ' in about a minute.' : 'Draft saved. Only you can see it here.');
+      tellAdmin();
     } catch (e) {
       status(e.message);
     } finally { $('publishBtn').disabled = $('draftBtn').disabled = false; }
   }
   $('publishBtn').addEventListener('click', function(){ save(true); });
   $('draftBtn').addEventListener('click', function(){ save(false); });
-  $('backBtn').addEventListener('click', openList);
+  $('backBtn').addEventListener('click', async function(){ await openList(); if ($('listView').hidden === false) tellAdmin('blog-closed'); });
   $('newBtn').addEventListener('click', newPost);
 
   async function removePost(p){
@@ -555,7 +567,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
         { path: 'blog/posts.json', content: JSON.stringify(publicList(all), null, 2) + '\n' },
         { path: 'blog/rss.xml', content: rss(publicList(all)) }
       ] });
-      posts = all; renderList();
+      posts = all; renderList(); tellAdmin();
     } catch (e) { alert(e.message); }
   }
 
@@ -586,8 +598,22 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     var res = await fetch('/api/auth', { headers: { authorization: 'Bearer ' + token } });
     if (!res.ok) { var d = await res.json().catch(function(){ return {}; }); throw new Error(d.error || 'This account can’t write posts.'); }
   }
+  // The admin can open the editor on a given post: /blog/write#new or /blog/write#edit=<slug>
+  async function fromHash(){
+    var h = location.hash.slice(1);
+    if (h === 'new') { history.replaceState(null, '', location.pathname + location.search); newPost(); return; }
+    var m = /^(edit|delete)=([a-z0-9-]+)$/.exec(h);
+    if (m) {
+      history.replaceState(null, '', location.pathname + location.search);
+      var p = posts.filter(function(x){ return x.slug === m[2]; })[0];
+      if (p && m[1] === 'edit') openPost(p);
+      if (p && m[1] === 'delete') removePost(p);
+    }
+  }
+  window.addEventListener('hashchange', function(){ if ($('lock').hidden) fromHash(); });
+  function tellAdmin(type){ try { if (window.parent !== window) window.parent.postMessage({ type: type || 'blog-changed' }, location.origin); } catch (e) {} }
   async function enter(){
-    try { await checkAdmin(); openList(); }
+    try { await checkAdmin(); await openList(); fromHash(); }
     catch (e) { $('lockErr').textContent = e.message; $('lockErr').hidden = false; }
   }
   (async function start(){

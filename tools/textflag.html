@@ -753,6 +753,7 @@ $('#dl').onclick=()=>{
     const a=el('a');a.href=u;a.download=(name||'textflag')+'.md';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
     burst($('#dl'));toast(`Downloaded ${(name||'textflag')}.md`)}catch{toast("Couldn't create the file.")}};
 </script>
+<script src="/assets/hit.js" defer></script>
 </body>
 </html>
 
