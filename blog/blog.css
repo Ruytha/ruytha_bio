@@ -141,12 +141,6 @@ a{color:var(--accent);text-underline-offset:3px}
   background:#1a1f3a;border:1px solid var(--line);color:var(--text);font-size:14.5px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:opacity .2s,transform .2s;z-index:10}
 .b-toast.on{opacity:1;transform:translate(-50%,0)}
 
-/* post footer: copyright and credit notice */
-.notice{margin:64px 0 0;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--muted);font-size:14.5px;line-height:1.6}
-.notice p{margin:0}
-.notice p + p{margin-top:6px}
-.notice b{color:var(--text)}
-
 /* post list: tags and tag filter */
 .pcard .ptags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
 .pcard .ptags span{font:700 11.5px/1 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);opacity:.85}
