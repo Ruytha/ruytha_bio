@@ -37,6 +37,10 @@
   "crons": [
     { "path": "/fm/api/spotify/sync", "schedule": "0 0 * * *" }
   ],
+  "schedules": {
+    "publish-scheduled": { "schedule": "0 * * * *", "path": "/api/blog?action=cron", "requestMethod": "GET" },
+    "weekly-summary": { "schedule": "0 9 * * 1", "timezone": "Australia/Sydney", "path": "/api/stats?id=weekly", "requestMethod": "GET" }
+  },
   "redirects": [
     { "source": "/ttwraped", "destination": "/ttwrapped", "permanent": true },
     { "source": "/legal/privacy-policy", "destination": "/legal", "permanent": false },

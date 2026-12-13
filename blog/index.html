@@ -30,6 +30,7 @@
       <h1>Blog</h1>
       <p>Reviews, thoughts and things I've been up to.</p>
     </section>
+    <div class="search"><input type="search" id="q" placeholder="Search posts…" aria-label="Search posts" autocomplete="off"></div>
     <p class="filter" id="filter" hidden></p>
     <ul class="posts" id="posts"></ul>
     <p class="empty" id="empty" hidden>No posts yet. Check back soon.</p>
@@ -60,7 +61,8 @@
     }
     if (!posts.length) { document.getElementById('empty').hidden = false; return; }
     posts.forEach(function(p){
-      list.appendChild(el('li', { class: 'pcard' + (p.cover ? '' : ' nocover') }, [el('a', { href: '/blog/' + p.slug }, [
+      var card = 
+el('li', { class: 'pcard' + (p.cover ? '' : ' nocover') }, [el('a', { href: '/blog/' + p.slug }, [
         el('div', { class: 'txt' }, [
           el('span', { class: 'when', text: when(p) }),
           el('h2', { text: p.title }),
@@ -68,7 +70,21 @@
           (p.tags || []).length ? el('div', { class: 'ptags' }, p.tags.map(function(t){ return el('span', { text: t }); })) : null
         ]),
         p.cover ? el('div', { class: 'cover' }, [el('img', { src: p.cover, alt: '', loading: 'lazy', decoding: 'async' })]) : null
-      ])]));
+      ])]);
+      if (p.ja) card.querySelector('.ptags') ? card.querySelector('.ptags').appendChild(el('span', { class: 'ja', text: '日本語あり' })) : card.querySelector('.txt').appendChild(el('div', { class: 'ptags' }, [el('span', { class: 'ja', text: '日本語あり' })]));
+      card.dataset.find = [p.title, p.description, (p.tags || []).join(' ')].join(' ').toLowerCase();
+      list.appendChild(card);
+    });
+    // Search: filters the cards as you type (title, description and tags).
+    var q = document.getElementById('q'), empty = document.getElementById('empty');
+    q.addEventListener('input', function(){
+      var words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean), shown = 0;
+      list.classList.toggle('searching', words.length > 0);
+      list.querySelectorAll('.pcard').forEach(function(c){
+        var hit = words.every(function(w){ return c.dataset.find.indexOf(w) > -1; });
+        c.hidden = !hit; if (hit) shown++;
+      });
+      empty.hidden = shown > 0; empty.textContent = shown ? '' : 'No posts match “' + q.value.trim() + '”.';
     });
   });
 })();

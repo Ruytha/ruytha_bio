@@ -103,7 +103,119 @@
   window.blogEnhance = enhance;
   if (document.querySelector('article .prose')) {
     enhance(document);
+    if (document.querySelector('main.post article')) pageExtras();
     // Arriving from a copied section link: land on that heading (ids are added above, after the browser tried).
     if (location.hash) { var t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
+  }
+
+  // ---------- only on real post pages (not the editor preview) ----------
+  // Reading progress, a table of contents for long posts, reactions, comments and more posts to read.
+  function pageExtras() {
+    var JA = document.documentElement.lang === 'ja';
+    var T = function (en, ja) { return JA ? ja : en; };
+    var m = /^\/blog\/([a-z0-9-]+?)(-ja)?(?:\.html)?\/?$/.exec(location.pathname);
+    var slug = m && m[1];
+    var article = document.querySelector('main.post article'), prose = article.querySelector('.prose');
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
+
+    // reading progress along the top
+    var bar = el('<div class="read-bar" aria-hidden="true"><i></i></div>'); document.body.appendChild(bar);
+    function progress() {
+      var r = article.getBoundingClientRect(), total = r.height - innerHeight;
+      var p = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1;
+      bar.firstChild.style.transform = 'scaleX(' + p + ')';
+    }
+    addEventListener('scroll', progress, { passive: true }); addEventListener('resize', progress); progress();
+
+    // table of contents, when there are 3+ headings
+    var hs = prose.querySelectorAll('h2, h3');
+    if (hs.length >= 3) {
+      var items = Array.prototype.map.call(hs, function (h) {
+        var label = h.cloneNode(true); label.querySelectorAll('.h-link').forEach(function (b) { b.remove(); });
+        return '<li class="' + h.tagName.toLowerCase() + '"><a href="#' + esc(h.id) + '">' + esc(label.textContent.trim()) + '</a></li>';
+      }).join('');
+      var toc = el('<nav class="toc" aria-label="' + T('On this page', 'このページの内容') + '"><details open><summary>' + T('On this page', 'このページの内容') + '</summary><ol>' + items + '</ol></details></nav>');
+      prose.parentNode.insertBefore(toc, prose);
+      if ('IntersectionObserver' in window) {
+        var links = toc.querySelectorAll('a');
+        var io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }); });
+        }, { rootMargin: '0px 0px -70% 0px' });
+        hs.forEach(function (h) { io.observe(h); });
+      }
+    }
+    if (!slug) return;
+
+    // reactions
+    var RX = [['love', '💖', T('Love', '好き')], ['fire', '🔥', T('Fire', '最高')], ['laugh', '😂', T('Funny', '笑')], ['wow', '😮', T('Wow', 'すごい')], ['sad', '😢', T('Sad', '悲しい')]];
+    var mine = []; try { mine = JSON.parse(localStorage.getItem('rx:' + slug) || '[]'); } catch (e) {}
+    var rx = el('<section class="reacts" aria-label="' + T('Reactions', 'リアクション') + '"><p>' + T('Did you like this?', 'どうだった？') + '</p><div>' +
+      RX.map(function (r) { return '<button type="button" data-r="' + r[0] + '" aria-pressed="' + (mine.indexOf(r[0]) > -1) + '" title="' + r[2] + '"><span>' + r[1] + '</span><b>0</b></button>'; }).join('') + '</div></section>');
+    article.appendChild(rx);
+    function showCounts(c) { rx.querySelectorAll('button').forEach(function (b) { b.querySelector('b').textContent = (c && c[b.dataset.r]) || 0; }); }
+    fetch('/api/stats?id=react&post=' + slug).then(function (r) { return r.json(); }).then(function (d) { showCounts(d.counts); }).catch(function () {});
+    rx.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
+      b.setAttribute('aria-pressed', 'true'); var n = b.querySelector('b'); n.textContent = +n.textContent + 1;
+      b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+      mine.push(b.dataset.r); try { localStorage.setItem('rx:' + slug, JSON.stringify(mine)); } catch (e2) {}
+      fetch('/api/stats?id=react', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ post: slug, r: b.dataset.r }) })
+        .then(function (r) { return r.json(); }).then(function (d) { if (d.counts) showCounts(d.counts); }).catch(function () {});
+    });
+
+    // comments
+    var STICK = ['💖', '✨', '🎬', '🎧', '🌸', '🦘', '🍙', '⭐'];
+    var cm = el('<section class="comments" aria-labelledby="cmH"><h2 id="cmH">' + T('Comments', 'コメント') + ' <span class="cm-n"></span></h2><ol class="cm-list"><li class="cm-empty">' + T('Loading comments…', '読み込み中…') + '</li></ol>' +
+      '<form class="cm-form" novalidate><div class="cm-row"><input name="name" maxlength="24" placeholder="' + T('Your name', '名前') + '" aria-label="' + T('Your name', '名前') + '" autocomplete="nickname" required>' +
+      '<select name="sticker" aria-label="' + T('Sticker', 'スタンプ') + '">' + STICK.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
+      '<textarea name="msg" maxlength="600" rows="3" placeholder="' + T('Say something nice…', 'コメントを書いてね…') + '" aria-label="' + T('Comment', 'コメント') + '" required></textarea>' +
+      '<input name="website" tabindex="-1" autocomplete="off" class="cm-hp" aria-hidden="true">' +
+      '<div class="cm-foot"><span class="cm-say" role="status"></span><button type="submit">' + T('Post comment', '送信') + '</button></div></form></section>');
+    article.parentNode.appendChild(cm);
+    var list = cm.querySelector('.cm-list'), form = cm.querySelector('form'), say = cm.querySelector('.cm-say');
+    function when(t) { return new Date(t).toLocaleDateString(JA ? 'ja-JP' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+    function draw(entries) {
+      cm.querySelector('.cm-n').textContent = entries.length ? '(' + entries.length + ')' : '';
+      list.innerHTML = entries.length ? entries.map(function (c) { return '<li><b>' + esc(c.sticker) + ' ' + esc(c.name) + '</b> <small>' + when(c.t) + '</small><p>' + esc(c.msg) + '</p></li>'; }).join('')
+        : '<li class="cm-empty">' + T('No comments yet. Be the first!', 'まだコメントはありません。最初の一人になってね！') + '</li>';
+    }
+    var entries = [];
+    fetch('/api/guestbook?post=' + slug).then(function (r) { return r.json(); }).then(function (d) { entries = d.entries || []; draw(entries); })
+      .catch(function () { list.innerHTML = '<li class="cm-empty">' + T('Comments couldn’t load right now.', 'コメントを読み込めませんでした。') + '</li>'; });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var data = { post: slug, name: form.name.value.trim(), msg: form.msg.value.trim(), sticker: form.sticker.value, website: form.website.value };
+      if (!data.name || !data.msg) { say.textContent = T('Add your name and a comment first.', '名前とコメントを入れてね。'); say.className = 'cm-say err'; return; }
+      var btn = form.querySelector('button'); btn.disabled = true; say.className = 'cm-say'; say.textContent = T('Posting…', '送信中…');
+      fetch('/api/guestbook', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.message || T('Something went wrong. Try again in a bit.', 'うまくいきませんでした。'));
+          if (res.j.entry) { entries.push(res.j.entry); draw(entries); }
+          form.msg.value = '';
+          say.className = 'cm-say ok';
+          say.textContent = res.j.pending ? T('Thanks! It shows up once Ruytha has had a look.', 'ありがとう！ 確認後に表示されます。') : T('Posted, thank you ♡', '送信しました ♡');
+        })
+        .catch(function (err) { say.className = 'cm-say err'; say.textContent = err.message; })
+        .then(function () { btn.disabled = false; });
+    });
+
+    // more posts: the next and previous ones, then others with the same tags
+    fetch('/blog/posts.json').then(function (r) { return r.json(); }).then(function (all) {
+      var i = all.findIndex(function (p) { return p.slug === slug; }); if (i < 0) return;
+      var me = all[i], picks = [], seen = {}; seen[slug] = 1;
+      function add(p, label) { if (p && !seen[p.slug]) { seen[p.slug] = 1; picks.push({ p: p, label: label }); } }
+      add(all[i - 1], T('Newer', '新しい記事')); add(all[i + 1], T('Older', '前の記事'));
+      all.filter(function (p) { return (p.tags || []).some(function (t) { return (me.tags || []).indexOf(t) > -1; }); })
+        .forEach(function (p) { if (picks.length < 4) add(p, '#' + (p.tags || []).filter(function (t) { return (me.tags || []).indexOf(t) > -1; })[0]); });
+      if (!picks.length) return;
+      var more = el('<nav class="more-posts" aria-label="' + T('More posts', 'ほかの記事') + '"><h2>' + T('Keep reading', 'ほかの記事も読む') + '</h2><ul>' +
+        picks.map(function (x) {
+          return '<li><a href="/blog/' + esc(x.p.slug) + '">' + (x.p.cover ? '<img src="' + esc(x.p.cover) + '" alt="" loading="lazy">' : '<span class="mp-ph"></span>') +
+            '<span><small>' + esc(x.label) + '</small><b>' + esc(x.p.title) + '</b></span></a></li>';
+        }).join('') + '</ul></nav>');
+      cm.parentNode.insertBefore(more, cm);
+    }).catch(function () {});
   }
 })();

@@ -203,7 +203,7 @@
   .field-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px;}
   .field{display:flex;flex-direction:column;gap:6px;}
   .field label{font-size:12px;color:var(--text-muted);font-weight:500;}
-  .field input[type="text"],.field input[type="search"]{
+  .field input[type="text"],.field input[type="search"],.field textarea{
     background:var(--field);border:1px solid var(--border);color:var(--text);
     font-family:var(--mono);font-size:13px;padding:10px 12px;border-radius:12px;min-width:280px;
     box-shadow:inset 0 1px 2px rgba(0,0,0,0.3);
@@ -313,7 +313,7 @@
   .settings-card p:last-child{margin-bottom:0;}
 
   /* ---------- Theme switch ---------- */
-  .theme-card .theme-row{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;}
+  .theme-card .theme-row,.theme-row{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;}
   .theme-card .log{margin-top:12px;}
   .switch{flex:none;position:relative;width:52px;height:30px;border-radius:999px;border:1px solid var(--border-strong);background:var(--field);cursor:pointer;padding:0;transition:background .2s ease,border-color .2s ease;}
   .switch span{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:translate .25s cubic-bezier(.34,1.56,.64,1);}
@@ -383,7 +383,7 @@
   .pill{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--surface-hover);color:var(--text-muted);}
   .pill.live{background:rgba(162,240,210,.15);color:var(--mint);}
   .pill.views{background:rgba(168,216,255,.12);color:var(--blue);}
-  .editor-frame[hidden]{display:none;}
+  .editor-frame[hidden],[hidden]{display:none !important;}
   .editor-frame{width:100%;height:calc(100vh - 210px);min-height:560px;border:1px solid var(--border);border-radius:20px;background:rgba(3,7,24,.6);margin-top:14px;display:block;}
   .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:16px;}
   .toggle-row p{margin:4px 0 0;}
@@ -510,6 +510,13 @@
   .chart .grid-line{stroke:#1f1f1f;}
   .chart .dot{stroke:#0a0a0a;}
   .switch{border-color:var(--border-strong);background:#1f1f1f;}
+  .sub-h{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;margin:28px 0 10px;}
+  .sub-h .more{margin-left:auto}
+  .st{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#1f1f1f;color:#a1a1a1;}
+  .st.ok{background:rgba(46,160,67,.15);color:#3fb950}.st.bad{background:rgba(248,81,73,.15);color:#ff7b72}.st.busy{background:rgba(10,114,239,.15);color:#58a6ff}
+  .post-traffic{flex-basis:100%;margin-top:4px}
+  .fm-edit{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap}
+  .fm-edit input{flex:1 1 160px;min-width:0;background:#000;border:1px solid var(--border);border-radius:8px;color:inherit;padding:7px 10px;font:inherit}
   .switch[aria-checked="true"]{background:#0a72ef;border-color:#0a72ef;}
   table.diff th{background:#0a0a0a;backdrop-filter:none;}
   .scroll-box{border-radius:8px;}
@@ -580,6 +587,7 @@
       <div class="nav-item" data-view="blog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9.5l4.5 4.5v10.5H5Z"/><path d="M14 4.5V9h4.5M8.5 13h7M8.5 16.5h5"/></svg>Blog<span class="count" id="navPosts"></span></div>
       <div class="nav-item" data-view="guestbook"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5L19.5 7.5v12H5Z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>Guestbook<span class="count" id="navNotes"></span></div>
       <div class="nav-item" data-view="spicy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Spicy Lyrics<span class="count" id="navSpicy"></span></div>
+      <div class="nav-item" data-view="nyafm"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5v3M20.5 12h-3"/></svg>NyaFM</div>
       <div class="nav-item" data-view="theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5.6 7.2l12.8 9.6M18.4 7.2 5.6 16.8"/><path d="m9.5 4.8 2.5 2 2.5-2M9.5 19.2l2.5-2 2.5 2"/></svg>Theme</div>
       <div class="nav-label">Site files</div>
       <div class="nav-item disabled" data-view="editor"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 8 4.4 12l4.2 4M15.4 8l4.2 4-4.2 4M13.4 5l-2.8 14"/></svg>File editor</div>
@@ -688,6 +696,16 @@
           <p>Preview bulk changes first, publish only the files you mean to change, then use the refresh control to confirm the repository is reachable.</p>
           <div class="action-row"><button class="btn secondary" id="publishRefreshBtn">Check connection</button><button class="btn" id="deployProductionBtn">Deploy to production</button></div>
           <div class="log" id="deployLog"></div>
+        </div>
+        <h3 class="sub-h">Recent deploys <button class="more" id="depAgain">Refresh</button></h3>
+        <ul class="posts-admin" id="depList"><li class="empty-mini">Open this tab to load deploys.</li></ul>
+        <h3 class="sub-h">Change history <button class="more" id="histAgain">Refresh</button></h3>
+        <p class="desc">Every change to the site is a commit. <b>Undo</b> makes a new commit that puts the files it touched back the way they were before it (later changes to those same files are undone too).</p>
+        <ul class="posts-admin" id="histList"><li class="empty-mini">Open this tab to load the history.</li></ul>
+        <div class="settings-card">
+          <h3>Weekly summary</h3>
+          <p>Every Monday at 9am (Sydney) your views, top pages and new guestbook notes go to your Discord channel. Needs <code>DISCORD_WEBHOOK_URL</code> and <code>CRON_SECRET</code> in Vercel.</p>
+          <div class="action-row"><button class="btn secondary" id="weeklyTest">Send one now</button><span class="muted" id="weeklyMsg"></span></div>
         </div>
       </div>
 
@@ -800,11 +818,41 @@
       </div>
 
       <!-- ACCOUNT -->
+      <div class="panel" data-panel="nyafm" style="display:none;">
+        <div class="hello">
+          <div><h2>NyaFM</h2><p>Your latest scrobbles. Fix a wrong title, delete one, or rename an artist across your whole history.</p></div>
+          <div class="action-row" style="margin:0"><a class="btn secondary" href="/fm" target="_blank" rel="noopener">Open NyaFM ↗</a></div>
+        </div>
+        <div id="fmError"></div>
+        <div class="settings-card">
+          <h3>Rename an artist everywhere</h3>
+          <p>Every scrobble by the first name is changed to the second, e.g. a misspelt artist.</p>
+          <div class="field-row"><div class="field"><label for="fmFrom">From</label><input type="text" id="fmFrom" autocomplete="off"></div><div class="field"><label for="fmTo">To</label><input type="text" id="fmTo" autocomplete="off"></div></div>
+          <div class="action-row"><button class="btn" id="fmRename">Rename</button><span class="muted" id="fmRenamed"></span></div>
+        </div>
+        <div class="field" style="max-width:420px;margin-top:16px"><label for="fmFilter">Search your scrobbles</label><input id="fmFilter" type="search" placeholder="Artist, song or album"></div>
+        <ul class="posts-admin" id="fmList" style="margin-top:12px"><li class="empty-mini">Open this tab to load scrobbles.</li></ul>
+        <div class="action-row"><button class="btn secondary" id="fmMore" hidden>Load more</button></div>
+      </div>
+
       <div class="panel" data-panel="guestbook" style="display:none;">
-        <h2>Guestbook</h2>
-        <p class="desc">Notes people left on the home page, newest first. Deleting one removes it from the site straight away.</p>
+        <h2>Guestbook &amp; comments</h2>
+        <p class="desc">Notes on the home page and comments under blog posts. Deleting one removes it from the site straight away.</p>
         <div id="gbAdminError"></div>
+        <div class="settings-card">
+          <div class="theme-row"><div><h3>Approve before they show</h3><p>New notes and comments wait here until you approve them.</p></div>
+            <button class="switch" id="gbApprove" type="button" role="switch" aria-checked="false" aria-label="Approve notes first"><span></span></button></div>
+          <div class="theme-row" style="margin-top:14px"><div><h3>Ping me on Discord</h3><p>Posts each new note to your Discord channel. Needs <code>DISCORD_WEBHOOK_URL</code> in Vercel.</p></div>
+            <button class="switch" id="gbPing" type="button" role="switch" aria-checked="true" aria-label="Discord ping for new notes"><span></span></button></div>
+          <div class="field" style="margin-top:14px"><label for="gbBlocked">Blocked words and names (comma-separated)</label><textarea id="gbBlocked" rows="2" placeholder="e.g. spam, rude word"></textarea></div>
+          <div class="action-row"><button class="btn" id="gbSave">Save settings</button><span class="muted" id="gbSaved"></span></div>
+        </div>
+        <h3 class="sub-h">Waiting for approval <span class="count" id="gbPendN"></span></h3>
+        <div id="gbPending" class="gb-admin"><p class="desc">Loading…</p></div>
+        <h3 class="sub-h">Guestbook notes</h3>
         <div id="gbAdminList" class="gb-admin"><p class="desc">Open this tab to load notes.</p></div>
+        <h3 class="sub-h">Blog comments</h3>
+        <div id="gbComments" class="gb-admin"><p class="desc">Loading…</p></div>
       </div>
 
       <div class="panel" data-panel="account" style="display:none;">
@@ -944,7 +992,7 @@
     return '../'.repeat(depth);
   }
   function escapeHtml(str){
-    return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    return String(str == null ? '' : str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
   async function boot(){
@@ -1052,8 +1100,8 @@
   }
 
   // Bars for views, a line for visitors, on one shared count axis; hover a day for its numbers.
-  function drawChart(target, days){
-    const host = $id(target);
+  function drawChart(target, days, viewsOnly){
+    const host = typeof target === 'string' ? $id(target) : target;
     if(!days.length || !days.some(d => d.views)){ host.innerHTML = '<p class="empty-mini">No visits counted yet. They’ll show up here as people open the site.</p>'; return; }
     const W = 720, H = 190, L = 34, R = 8, T = 10, B = 24;
     const max = Math.max(4, ...days.map(d => d.views));
@@ -1074,12 +1122,12 @@
       cols += '<g class="col" data-i="' + i + '"><rect class="hit" x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + (H - T - B) + '"/>' + bar + '</g>';
       if((i % every === 0 && days.length - 1 - i >= every * 0.7) || i === days.length - 1) g += '<text x="' + cx(i) + '" y="' + (H - 7) + '" text-anchor="middle">' + escapeHtml(shortDay(d.date)) + '</text>';
     });
-    const pts = days.map((d, i) => cx(i) + ',' + y(d.visitors)).join(' ');
-    const dots = days.length <= 31 ? days.map((d, i) => '<circle class="dot" cx="' + cx(i) + '" cy="' + y(d.visitors) + '" r="4"/>').join('') : '';
+    const pts = viewsOnly ? '' : days.map((d, i) => cx(i) + ',' + y(d.visitors)).join(' ');
+    const dots = !viewsOnly && days.length <= 31 ? days.map((d, i) => '<circle class="dot" cx="' + cx(i) + '" cy="' + y(d.visitors) + '" r="4"/>').join('') : '';
     host.innerHTML = '<div class="chart-wrap"><svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Views and visitors per day">' + g + cols +
-      '<polyline class="line" points="' + pts + '"/>' + dots + '</svg><div class="tip" hidden></div></div>' +
-      '<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Show as a table</summary><div class="scroll-box" style="margin-top:8px;max-height:240px"><table class="diff"><thead><tr><th>Day</th><th>Views</th><th>Visitors</th></tr></thead><tbody>' +
-      days.slice().reverse().map(d => '<tr><td>' + escapeHtml(longDay(d.date)) + '</td><td>' + fmt(d.views) + '</td><td>' + fmt(d.visitors) + '</td></tr>').join('') + '</tbody></table></div></details>';
+      (pts ? '<polyline class="line" points="' + pts + '"/>' : '') + dots + '</svg><div class="tip" hidden></div></div>' +
+      '<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Show as a table</summary><div class="scroll-box" style="margin-top:8px;max-height:240px"><table class="diff"><thead><tr><th>Day</th><th>Views</th>' + (viewsOnly ? '' : '<th>Visitors</th>') + '</tr></thead><tbody>' +
+      days.slice().reverse().map(d => '<tr><td>' + escapeHtml(longDay(d.date)) + '</td><td>' + fmt(d.views) + '</td>' + (viewsOnly ? '' : '<td>' + fmt(d.visitors) + '</td>') + '</tr>').join('') + '</tbody></table></div></details>';
     const svg = host.querySelector('svg'), tip = host.querySelector('.tip');
     svg.addEventListener('pointermove', (e) => {
       const col = e.target.closest('.col');
@@ -1087,9 +1135,9 @@
       if(!col){ tip.hidden = true; return; }
       col.classList.add('on');
       const d = days[+col.dataset.i], box = svg.getBoundingClientRect(), k = box.width / W;
-      tip.innerHTML = '<b>' + escapeHtml(longDay(d.date)) + '</b><i style="background:#3f9cf0"></i>' + fmt(d.views) + ' views<br><i style="background:#e8609f;border-radius:50%"></i>' + fmt(d.visitors) + ' visitors';
+      tip.innerHTML = '<b>' + escapeHtml(longDay(d.date)) + '</b><i style="background:#3f9cf0"></i>' + fmt(d.views) + ' views' + (viewsOnly ? '' : '<br><i style="background:#e8609f;border-radius:50%"></i>' + fmt(d.visitors) + ' visitors');
       tip.style.left = Math.min(Math.max(cx(+col.dataset.i) * k, 70), box.width - 70) + 'px';
-      tip.style.top = (y(Math.max(d.views, d.visitors)) * k - 8) + 'px';
+      tip.style.top = (y(Math.max(d.views, viewsOnly ? 0 : d.visitors)) * k - 8) + 'px';
       tip.hidden = false;
     });
     svg.addEventListener('pointerleave', () => { tip.hidden = true; svg.querySelectorAll('.col.on').forEach(c => c.classList.remove('on')); });
@@ -1212,8 +1260,10 @@
     const ul = $id('blogPosts');
     if(!blogPosts.length){ ul.innerHTML = '<li class="empty-mini">No posts yet. Press “New post” to write your first one.</li>'; return; }
     ul.innerHTML = blogPosts.map(p => '<li><div class="t"><b>' + escapeHtml(p.title) + '</b><span>' + escapeHtml(p.date) + ' · /blog/' + escapeHtml(p.slug) + ((p.tags || []).length ? ' · ' + p.tags.map(t => '#' + escapeHtml(t)).join(' ') : '') + '</span></div>' +
-      '<span class="pill views" data-views="' + escapeHtml(p.slug) + '" title="Views in the last 30 days">… views</span>' +
-      '<span class="pill' + (p.draft ? '' : ' live') + '">' + (p.draft ? 'Draft' : 'Live') + '</span>' +
+      (p.draft ? '' : '<span class="pill views" data-views="' + escapeHtml(p.slug) + '" title="Views in the last 30 days">… views</span>') +
+      '<span class="pill' + (p.scheduled || p.draft ? '' : ' live') + '">' + (p.scheduled ? 'Scheduled · ' + escapeHtml(p.scheduled.replace('T', ' ')) : p.draft ? 'Draft' : 'Live') + '</span>' +
+      (p.ja ? '<span class="pill">日本語</span>' : '') +
+      (p.draft ? '' : '<button class="btn secondary small" data-traffic="' + escapeHtml(p.slug) + '">Traffic</button>') +
       (p.draft ? '' : '<a class="btn secondary small" href="/blog/' + escapeHtml(p.slug) + '" target="_blank" rel="noopener">View</a>') +
       '<a class="btn small" href="/blog/write#edit=' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">Edit ↗</a>' +
       '<a class="btn danger small" href="/blog/write#delete=' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener" title="Opens the editor, which asks before deleting">Delete ↗</a></li>').join('');
@@ -1222,6 +1272,21 @@
       ul.querySelectorAll('[data-views]').forEach(el => { el.textContent = fmt(by['/blog/' + el.dataset.views] || 0) + ' views'; });
     }).catch(() => ul.querySelectorAll('[data-views]').forEach(el => el.remove()));
   }
+  // One post's views per day (English and Japanese pages together), opened under its row.
+  $id('blogPosts').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-traffic]'); if(!b) return;
+    const li = b.closest('li'), open = li.querySelector('.post-traffic');
+    if(open){ open.remove(); return; }
+    const box = document.createElement('div'); box.className = 'post-traffic'; box.innerHTML = '<p class="empty-mini">Loading…</p>'; li.appendChild(box);
+    try {
+      const slug = b.dataset.traffic;
+      const [en, ja] = await Promise.all([apiGet('/api/stats?id=analytics&days=30&path=' + encodeURIComponent('/blog/' + slug)), apiGet('/api/stats?id=analytics&days=30&path=' + encodeURIComponent('/blog/' + slug + '-ja'))]);
+      const days = en.days.map((d, i) => ({ date: d.date, views: (d.pathViews || 0) + ((ja.days[i] && ja.days[i].pathViews) || 0) }));
+      const total = days.reduce((s, d) => s + d.views, 0);
+      drawChart(box, days, true);
+      box.insertAdjacentHTML('afterbegin', '<p class="muted" style="margin:0 0 6px">' + fmt(total) + ' views in the last 30 days</p>');
+    } catch(err) { box.innerHTML = '<p class="empty-mini">Couldn’t load: ' + escapeHtml(err.message) + '</p>'; }
+  });
   // Back from the editor tab: refresh the list so new or changed posts show up.
   window.addEventListener('focus', () => { if(document.querySelector('.panel[data-panel="blog"]').style.display !== 'none') loadPosts(); });
 
@@ -1288,46 +1353,165 @@
     try { await apiSend('/api/' + (kind === 'edit' ? 'edits' : 'midi') + '/' + encodeURIComponent(id), 'DELETE', {}); await loadSpicy(); }
     catch(err) { b.disabled = false; b.textContent = 'Delete'; $id('spicyError').innerHTML = '<div class="warn-banner">' + escapeHtml(err.message) + '</div>'; }
   });
-  const VIEW_LOAD = { overview: loadOverview, traffic: loadTraffic, blog: loadPosts, spicy: loadSpicy };
+  const VIEW_LOAD = { overview: loadOverview, traffic: loadTraffic, blog: loadPosts, spicy: loadSpicy, publish: () => loadPublishing(), nyafm: () => loadNyafm(false) };
 
   // ---------- Guestbook moderation ----------
   function gbEsc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function gbRow(e, kind){
+    const where = e.post ? ' <a class="muted" href="/blog/' + gbEsc(e.post) + '" target="_blank" rel="noopener" style="font-weight:400;font-size:12.5px">on /blog/' + gbEsc(e.post) + '</a>' : '';
+    return '<div class="settings-card gb-admin-row">' +
+      '<div><h3>' + gbEsc(e.sticker) + ' ' + gbEsc(e.name) + ' <span style="font-weight:400;color:var(--text-muted);font-size:12.5px;">' + new Date(e.t).toLocaleString() + '</span>' + where + '</h3>' +
+      '<p>' + gbEsc(e.msg) + '</p></div>' +
+      '<div class="action-row" style="margin:0">' + (kind === 'pending' ? '<button class="btn small" data-approve="' + gbEsc(e.id) + '">Approve</button>' : '') +
+      '<button class="btn secondary small" data-del="' + gbEsc(e.id) + '" data-post="' + gbEsc(e.post || '') + '">Delete</button></div></div>';
+  }
+  const gbEmpty = (t) => '<div class="empty-state"><div>' + t + '</div></div>';
+  let gbSettings = { blocked: [], approve: false, ping: true };
+  function showGbSettings(){
+    $id('gbApprove').setAttribute('aria-checked', String(!!gbSettings.approve));
+    $id('gbPing').setAttribute('aria-checked', String(gbSettings.ping !== false));
+    $id('gbBlocked').value = (gbSettings.blocked || []).join(', ');
+  }
   async function loadGuestbook(){
-    const list = document.getElementById('gbAdminList');
-    const err = document.getElementById('gbAdminError');
+    const err = $id('gbAdminError');
     err.innerHTML = '';
-    list.innerHTML = '<p class="desc">Loading notes…</p>';
+    $id('gbAdminList').innerHTML = '<p class="desc">Loading notes…</p>';
     try {
-      const res = await fetch('/api/guestbook', {headers: {accept: 'application/json'}});
-      const data = await res.json();
-      if(!res.ok) throw new Error(data.message || data.error || res.statusText);
-      if(!data.entries.length){ list.innerHTML = '<div class="empty-state"><div>No notes yet.</div></div>'; return; }
-      list.innerHTML = data.entries.map(e =>
-        '<div class="settings-card gb-admin-row" data-id="' + gbEsc(e.id) + '">' +
-          '<div><h3>' + gbEsc(e.sticker) + ' ' + gbEsc(e.name) + ' <span style="font-weight:400;color:var(--text-muted);font-size:12.5px;">' + new Date(e.t).toLocaleString() + '</span></h3>' +
-          '<p>' + gbEsc(e.msg) + '</p></div>' +
-          '<button class="btn secondary" data-del="' + gbEsc(e.id) + '">Delete</button>' +
-        '</div>').join('');
+      const [pub, adm] = await Promise.all([
+        fetch('/api/guestbook', {headers: {accept: 'application/json'}}).then(r => r.json().then(j => r.ok ? j : Promise.reject(new Error(j.message || j.error || r.statusText)))),
+        apiGet('/api/guestbook?admin=1')
+      ]);
+      gbSettings = adm.settings || gbSettings; showGbSettings();
+      $id('gbPendN').textContent = (adm.pending || []).length || '';
+      $id('gbPending').innerHTML = (adm.pending || []).length ? adm.pending.map(e => gbRow(e, 'pending')).join('') : gbEmpty(gbSettings.approve ? 'Nothing waiting.' : 'Nothing waiting. Turn on “Approve before they show” to hold new notes here.');
+      $id('gbAdminList').innerHTML = pub.entries.length ? pub.entries.map(e => gbRow(e, 'live')).join('') : gbEmpty('No notes yet.');
+      $id('gbComments').innerHTML = (adm.comments || []).length ? adm.comments.map(e => gbRow(e, 'comment')).join('') : gbEmpty('No comments yet.');
+      $id('navNotes').textContent = (adm.pending || []).length ? '● ' + adm.pending.length : ($id('navNotes').textContent || '');
     } catch(e) {
-      list.innerHTML = '';
-      err.innerHTML = '<div class="empty-state"><div>Couldn’t load the guestbook: ' + gbEsc(e.message) + '</div></div>';
+      $id('gbAdminList').innerHTML = '';
+      err.innerHTML = gbEmpty('Couldn’t load the guestbook: ' + gbEsc(e.message));
     }
   }
   document.querySelector('.nav-item[data-view="guestbook"]').addEventListener('click', loadGuestbook);
-  document.getElementById('gbAdminList').addEventListener('click', async (event) => {
-    const button = event.target.closest('[data-del]');
+  ['gbApprove', 'gbPing'].forEach(id => $id(id).addEventListener('click', () => { const b = $id(id); b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')); }));
+  $id('gbSave').addEventListener('click', async () => {
+    const b = $id('gbSave'); b.disabled = true; $id('gbSaved').textContent = 'Saving…';
+    try {
+      const r = await apiSend('/api/guestbook?action=settings', 'PUT', { approve: $id('gbApprove').getAttribute('aria-checked') === 'true', ping: $id('gbPing').getAttribute('aria-checked') === 'true', blocked: $id('gbBlocked').value.split(',').map(w => w.trim()).filter(Boolean) });
+      gbSettings = r.settings; showGbSettings(); $id('gbSaved').textContent = 'Saved.';
+    } catch(e) { $id('gbSaved').textContent = e.message; }
+    b.disabled = false;
+  });
+  document.querySelector('.panel[data-panel="guestbook"]').addEventListener('click', async (event) => {
+    const del = event.target.closest('[data-del]'), ok = event.target.closest('[data-approve]');
+    const button = del || ok;
     if(!button) return;
     const row = button.closest('.gb-admin-row');
     button.disabled = true;
-    button.textContent = 'Deleting…';
+    button.textContent = del ? 'Deleting…' : 'Approving…';
     try {
-      await apiSend('/api/guestbook?id=' + encodeURIComponent(button.dataset.del), 'DELETE', {});
+      if(del) await apiSend('/api/guestbook?id=' + encodeURIComponent(del.dataset.del) + (del.dataset.post ? '&post=' + encodeURIComponent(del.dataset.post) : ''), 'DELETE', {});
+      else { await apiSend('/api/guestbook?action=approve&id=' + encodeURIComponent(ok.dataset.approve), 'POST', {}); loadGuestbook(); }
       row.remove();
     } catch(e) {
       button.disabled = false;
-      button.textContent = 'Delete';
-      document.getElementById('gbAdminError').innerHTML = '<div class="empty-state"><div>' + gbEsc(e.message) + '</div></div>';
+      button.textContent = del ? 'Delete' : 'Approve';
+      $id('gbAdminError').innerHTML = gbEmpty(gbEsc(e.message));
     }
+  });
+
+  // ---------- Publishing: deploys, change history, weekly summary ----------
+  async function loadDeploys(){
+    const ul = $id('depList'); ul.innerHTML = '<li class="empty-mini">Loading…</li>';
+    try {
+      const d = (await apiGet('/api/deploy')).deployments || [];
+      const label = (st) => ({ READY: ['ok', 'Ready'], ERROR: ['bad', 'Failed'], CANCELED: ['', 'Cancelled'], BUILDING: ['busy', 'Building'], QUEUED: ['busy', 'Queued'], INITIALIZING: ['busy', 'Starting'] }[st] || ['', st || '?']);
+      ul.innerHTML = d.length ? d.map(x => { const [c, t] = label(x.state); return '<li><span class="st ' + c + '">' + t + '</span><div class="t"><b>' + escapeHtml(x.message || 'Deploy') + '</b><span>' + (x.target === 'production' ? 'Production' : 'Preview') + (x.commit ? ' · ' + escapeHtml(x.commit) : '') + ' · ' + ago(x.created) + '</span></div>' +
+        (x.inspect ? '<a class="btn secondary small" href="' + escapeHtml(x.inspect) + '" target="_blank" rel="noopener">Logs ↗</a>' : '') + (x.url && x.state === 'READY' ? '<a class="btn secondary small" href="' + escapeHtml(x.url) + '" target="_blank" rel="noopener">Open ↗</a>' : '') + '</li>'; }).join('')
+        : '<li class="empty-mini">No deploys found.</li>';
+    } catch(e) { ul.innerHTML = '<li class="empty-mini">' + escapeHtml(/VERCEL_TOKEN|not_configured/.test(e.message) ? 'Add VERCEL_TOKEN and VERCEL_PROJECT_ID in Vercel to see deploys here.' : 'Couldn’t load deploys: ' + e.message) + '</li>'; }
+  }
+  let histRows = [];
+  async function loadHistory(){
+    const ul = $id('histList'); ul.innerHTML = '<li class="empty-mini">Loading…</li>';
+    try {
+      histRows = (await apiGet('/api/files?action=commits&count=25')).commits || [];
+      ul.innerHTML = histRows.length ? histRows.map(c => '<li><div class="t"><b>' + escapeHtml(c.message) + '</b><span>' + escapeHtml(c.author) + ' · ' + (c.date ? ago(Date.parse(c.date)) : '') + ' · <a href="' + escapeHtml(c.url) + '" target="_blank" rel="noopener" class="mono">' + escapeHtml(c.short) + '</a></span></div>' +
+        '<button class="btn danger small" data-undo="' + escapeHtml(c.sha) + '">Undo</button></li>').join('') : '<li class="empty-mini">No commits found.</li>';
+    } catch(e) { ul.innerHTML = '<li class="empty-mini">Couldn’t load the history: ' + escapeHtml(e.message) + '</li>'; }
+  }
+  $id('histList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-undo]'); if(!b) return;
+    const c = histRows.find(x => x.sha === b.dataset.undo) || {};
+    if(!confirm('Undo “' + c.message + '”?\n\nThis makes a new commit that puts every file it changed back the way it was before. Any later changes to those same files are lost. The site redeploys in about a minute.')) return;
+    b.disabled = true; b.textContent = 'Undoing…';
+    try { await apiSend('/api/files?action=revert&sha=' + encodeURIComponent(c.sha), 'POST', {}); await loadHistory(); setTimeout(loadDeploys, 4000); }
+    catch(err) { b.disabled = false; b.textContent = 'Undo'; alert('Couldn’t undo: ' + err.message); }
+  });
+  $id('depAgain').addEventListener('click', loadDeploys);
+  $id('histAgain').addEventListener('click', loadHistory);
+  $id('weeklyTest').addEventListener('click', async () => {
+    const b = $id('weeklyTest'); b.disabled = true; $id('weeklyMsg').textContent = 'Sending…';
+    try {
+      const h = await authHeaders(); const r = await fetch('/api/stats?id=weekly', { method: 'POST', headers: h }); const j = await r.json().catch(() => ({}));
+      $id('weeklyMsg').textContent = r.ok ? 'Sent. Check your Discord channel.' : (j.message || j.error || 'Failed (' + r.status + ')');
+    } catch(e) { $id('weeklyMsg').textContent = e.message; }
+    b.disabled = false;
+  });
+  function loadPublishing(){ loadDeploys(); loadHistory(); }
+
+  // ---------- NyaFM: fix and remove scrobbles ----------
+  const FM_USER = 'Ruytha';
+  let fmRows = [], fmPage = 1, fmTotal = 0, fmTimer = null;
+  async function fmApi(method, path, body){
+    const h = await authHeaders(); h['content-type'] = 'application/json';
+    const r = await fetch('/fm/api' + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if(!r.ok) throw new Error(j.error || j.message || r.statusText);
+    return j;
+  }
+  async function loadNyafm(more){
+    $id('fmError').innerHTML = '';
+    if(!more){ fmPage = 1; fmRows = []; $id('fmList').innerHTML = '<li class="empty-mini">Loading…</li>'; }
+    try {
+      const q = $id('fmFilter').value.trim();
+      const r = await fetch('/fm/api/u/' + FM_USER + '/recent?limit=50&page=' + fmPage + (q ? '&q=' + encodeURIComponent(q) : ''), { headers: await authHeaders(), cache: 'no-store' });
+      const j = await r.json(); if(!r.ok) throw new Error(j.error || r.statusText);
+      fmTotal = j.total || 0; fmRows = fmRows.concat((j.rows || j.scrobbles || []).filter(x => x.id && !x.nowPlaying));
+      renderFm();
+    } catch(e) { $id('fmList').innerHTML = ''; $id('fmError').innerHTML = '<div class="warn-banner">Couldn’t load NyaFM: ' + escapeHtml(e.message) + '</div>'; }
+  }
+  function renderFm(){
+    $id('fmList').innerHTML = fmRows.length ? fmRows.map(x => '<li data-id="' + escapeHtml(x.id) + '"><div class="t"><b>' + escapeHtml(x.track) + '</b><span>' + escapeHtml(x.artist) + (x.album ? ' · ' + escapeHtml(x.album) : '') + ' · ' + (x.ts ? ago(x.ts * (x.ts < 1e12 ? 1000 : 1)) : '') + '</span></div>' +
+      '<button class="btn secondary small" data-fm-edit>Edit</button><button class="btn danger small" data-fm-del>Delete</button></li>').join('') : '<li class="empty-mini">No scrobbles found.</li>';
+    $id('fmMore').hidden = fmRows.length >= fmTotal;
+  }
+  $id('fmFilter').addEventListener('input', () => { clearTimeout(fmTimer); fmTimer = setTimeout(() => loadNyafm(false), 350); });
+  $id('fmMore').addEventListener('click', () => { fmPage++; loadNyafm(true); });
+  $id('fmList').addEventListener('click', async (e) => {
+    const li = e.target.closest('li[data-id]'); if(!li) return;
+    const x = fmRows.find(r => String(r.id) === li.dataset.id); if(!x) return;
+    if(e.target.closest('[data-fm-del]')){
+      if(!confirm('Delete “' + x.track + '” by ' + x.artist + ' from your history? It can’t be undone.')) return;
+      try { await fmApi('DELETE', '/scrobble/' + encodeURIComponent(x.id)); fmRows = fmRows.filter(r => r !== x); fmTotal--; renderFm(); }
+      catch(err) { $id('fmError').innerHTML = '<div class="warn-banner">' + escapeHtml(err.message) + '</div>'; }
+    } else if(e.target.closest('[data-fm-edit]')){
+      if(li.querySelector('.fm-edit')){ li.querySelector('.fm-edit').remove(); return; }
+      li.insertAdjacentHTML('beforeend', '<div class="fm-edit"><input data-k="track" value="' + escapeHtml(x.track) + '" aria-label="Song"><input data-k="artist" value="' + escapeHtml(x.artist) + '" aria-label="Artist"><input data-k="album" value="' + escapeHtml(x.album || '') + '" aria-label="Album"><button class="btn small" data-fm-save>Save</button></div>');
+    } else if(e.target.closest('[data-fm-save]')){
+      const body = {}; li.querySelectorAll('.fm-edit input').forEach(i => { body[i.dataset.k] = i.value.trim(); });
+      if(!body.track || !body.artist){ alert('Song and artist can’t be empty.'); return; }
+      try { await fmApi('PATCH', '/scrobble/' + encodeURIComponent(x.id), body); Object.assign(x, body); renderFm(); }
+      catch(err) { $id('fmError').innerHTML = '<div class="warn-banner">' + escapeHtml(err.message) + '</div>'; }
+    }
+  });
+  $id('fmRename').addEventListener('click', async () => {
+    const from = $id('fmFrom').value.trim(), to = $id('fmTo').value.trim();
+    if(!from || !to){ $id('fmRenamed').textContent = 'Fill in both names.'; return; }
+    if(!confirm('Change every scrobble by “' + from + '” to “' + to + '”?')) return;
+    $id('fmRenamed').textContent = 'Renaming…';
+    try { const r = await fmApi('POST', '/edit/rename', { kind: 'artist', from, to }); $id('fmRenamed').textContent = 'Done' + (r.changed != null ? ': ' + fmt(r.changed) + ' scrobbles changed.' : '.'); loadNyafm(false); }
+    catch(err) { $id('fmRenamed').textContent = err.message; }
   });
 
   // ---------- Theme switch ----------

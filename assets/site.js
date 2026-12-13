@@ -277,7 +277,7 @@
           if (!res.ok) throw new Error((JA ? { missing: '名前とメッセージを入れてね。', blocked: 'リンクや一部の言葉は書けません。', slow_down: '書いたばかりです！ 1分ほど待ってね。' }[res.j.error] : res.j.message) || tr('Something went wrong. Try again in a bit.', 'うまくいきませんでした。少し待ってからもう一度どうぞ。'));
           if (res.j.entry) { entries.unshift(res.j.entry); draw(); }
           form.reset(); count.textContent = '0/160';
-          say(tr('Signed! Thank you ♡', '書けました！ ありがとう ♡'), 'ok');
+          say(res.j.pending ? tr('Thanks! Your note shows up once Ruytha has had a look ♡', 'ありがとう！ Ruythaが確認したら表示されます ♡') : tr('Signed! Thank you ♡', '書けました！ ありがとう ♡'), 'ok');
         })
         .catch(function (err) { say(err.message, 'err'); })
         .then(function () { submit.disabled = false; });

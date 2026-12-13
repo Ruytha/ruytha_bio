@@ -71,6 +71,8 @@ module.exports = async function handler(req, res) {
 
   if (String(req.query.id || '') === 'hit') return hit(req, res, url, token);
   if (String(req.query.id || '') === 'analytics') return analytics(req, res, url, token);
+  if (String(req.query.id || '') === 'react') return react(req, res, url, token);
+  if (String(req.query.id || '') === 'weekly') return weekly(req, res, url, token);
 
   const id = String(req.query.id || '');
   if (!IDS.has(id)) {
@@ -192,44 +194,124 @@ async function hit(req, res, url, token) {
   }
 }
 
+// Totals for the last n days (Australian days). With `path`, also that one page's views per day.
+async function computeAnalytics(url, token, n, path) {
+  const now = Date.now(), days = [];
+  for (let i = n - 1; i >= 0; i--) days.push(dayOf(now - i * 86400000));
+  const uniq = [...new Set(days)];
+  const out = await pipe(url, token, [
+    ...uniq.map((d) => ['HGETALL', 'a:' + d]),
+    ...uniq.map((d) => ['PFCOUNT', 'u:' + d]),
+    ['PFCOUNT', ...uniq.map((d) => 'u:' + d)],
+    ['ZCOUNT', 'a:live', now - 5 * 60000, '+inf']
+  ]);
+  const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+  const pages = {}, refs = {}, countries = {}, devices = {};
+  const series = uniq.map((d, i) => {
+    const flat = out[i].result || [];
+    let views = 0, pathViews = 0;
+    for (let j = 0; j < flat.length; j += 2) {
+      const k = flat[j], v = parseInt(flat[j + 1], 10) || 0;
+      if (k === 't') views = v;
+      else if (k.startsWith('p:')) { add(pages, k.slice(2), v); if (path && k.slice(2) === path) pathViews = v; }
+      else if (k.startsWith('r:')) add(refs, k.slice(2), v);
+      else if (k.startsWith('c:')) add(countries, k.slice(2), v);
+      else if (k.startsWith('v:')) add(devices, k.slice(2), v);
+    }
+    const day = { date: d, views, visitors: parseInt(out[uniq.length + i].result, 10) || 0 };
+    if (path) day.pathViews = pathViews;
+    return day;
+  });
+  const top = (o, k) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k).map(([name, count]) => ({ name, count }));
+  return {
+    days: series,
+    views: series.reduce((s, d) => s + d.views, 0),
+    visitors: parseInt(out[uniq.length * 2].result, 10) || 0,
+    live: parseInt(out[uniq.length * 2 + 1].result, 10) || 0,
+    pages: top(pages, 50), referrers: top(refs, 25), countries: top(countries, 30), devices: top(devices, 3)
+  };
+}
+
 async function analytics(req, res, url, token) {
   res.setHeader('cache-control', 'no-store');
   if (!(await requireAuth(req, res))) return;
   const n = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 1), 120);
-  const now = Date.now(), days = [];
-  for (let i = n - 1; i >= 0; i--) days.push(dayOf(now - i * 86400000));
-  const uniq = [...new Set(days)];
+  const path = req.query.path ? String(req.query.path).slice(0, 100) : '';
   try {
-    const out = await pipe(url, token, [
-      ...uniq.map((d) => ['HGETALL', 'a:' + d]),
-      ...uniq.map((d) => ['PFCOUNT', 'u:' + d]),
-      ['PFCOUNT', ...uniq.map((d) => 'u:' + d)],
-      ['ZCOUNT', 'a:live', now - 5 * 60000, '+inf']
-    ]);
-    const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
-    const pages = {}, refs = {}, countries = {}, devices = {};
-    const series = uniq.map((d, i) => {
-      const flat = out[i].result || [];
-      let views = 0;
-      for (let j = 0; j < flat.length; j += 2) {
-        const k = flat[j], v = parseInt(flat[j + 1], 10) || 0;
-        if (k === 't') views = v;
-        else if (k.startsWith('p:')) add(pages, k.slice(2), v);
-        else if (k.startsWith('r:')) add(refs, k.slice(2), v);
-        else if (k.startsWith('c:')) add(countries, k.slice(2), v);
-        else if (k.startsWith('v:')) add(devices, k.slice(2), v);
-      }
-      return { date: d, views, visitors: parseInt(out[uniq.length + i].result, 10) || 0 };
-    });
-    const top = (o, k) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, k).map(([name, count]) => ({ name, count }));
-    res.status(200).json({
-      days: series,
-      views: series.reduce((s, d) => s + d.views, 0),
-      visitors: parseInt(out[uniq.length * 2].result, 10) || 0,
-      live: parseInt(out[uniq.length * 2 + 1].result, 10) || 0,
-      pages: top(pages, 50), referrers: top(refs, 25), countries: top(countries, 30), devices: top(devices, 3)
-    });
+    res.status(200).json(await computeAnalytics(url, token, n, path));
   } catch (err) {
     res.status(502).json({ error: 'upstream_error', message: err && err.message ? err.message : 'Could not reach Redis' });
+  }
+}
+
+// ---------------------------------------------------------------- post reactions
+//   GET  /api/stats?id=react&post=<slug>              -> { counts: { love: 3, ... } }
+//   POST /api/stats?id=react  body { post, r }        -> { counts }   once per visitor per reaction
+const REACTIONS = ['love', 'fire', 'laugh', 'wow', 'sad'];
+async function react(req, res, url, token) {
+  res.setHeader('cache-control', 'no-store');
+  const body = req.method === 'POST' ? readBody(req) : {};
+  const post = String(req.query.post || body.post || '');
+  if (!/^[a-z0-9-]{1,80}$/.test(post)) { res.status(400).json({ error: 'bad_post' }); return; }
+  const key = 'rx:' + post;
+  const counts = (flat) => { const o = {}; REACTIONS.forEach((r) => { o[r] = 0; }); for (let i = 0; i < (flat || []).length; i += 2) if (REACTIONS.includes(flat[i])) o[flat[i]] = parseInt(flat[i + 1], 10) || 0; return o; };
+  try {
+    if (req.method === 'GET') {
+      const [got] = await pipe(url, token, [['HGETALL', key]]);
+      res.setHeader('cache-control', 'public, s-maxage=20, stale-while-revalidate=60');
+      res.status(200).json({ counts: counts(got.result) });
+      return;
+    }
+    if (req.method !== 'POST') { res.setHeader('allow', 'GET, POST'); res.status(405).json({ error: 'method_not_allowed' }); return; }
+    const r = String(body.r || '');
+    if (!REACTIONS.includes(r)) { res.status(400).json({ error: 'bad_reaction' }); return; }
+    const ua = String(req.headers['user-agent'] || '');
+    if (!ua || BOTS.test(ua)) { res.status(204).end(); return; }
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const who = crypto.createHash('sha256').update('rx|' + ip + '|' + ua + '|' + token).digest('hex').slice(0, 16);
+    const [first] = await pipe(url, token, [['SET', 'rxd:' + post + ':' + r + ':' + who, '1', 'EX', 86400 * 365, 'NX']]);
+    const cmds = first.result === 'OK' ? [['HINCRBY', key, r, 1], ['HGETALL', key]] : [['HGETALL', key]];
+    const out = await pipe(url, token, cmds);
+    res.status(200).json({ counts: counts(out[out.length - 1].result), counted: first.result === 'OK' });
+  } catch (err) {
+    res.status(502).json({ error: 'upstream_error' });
+  }
+}
+
+// ---------------------------------------------------------------- weekly summary to Discord
+//   GET  /api/stats?id=weekly   run by the "weekly-summary" schedule (Authorization: Bearer CRON_SECRET)
+//   POST /api/stats?id=weekly   signed-in admins: send one now, to test
+// Posts last week's views, visitors, top pages and new guestbook notes to DISCORD_WEBHOOK_URL.
+async function weekly(req, res, url, token) {
+  res.setHeader('cache-control', 'no-store');
+  if (req.method === 'POST') { if (!(await requireAuth(req, res))) return; }
+  else {
+    const secret = process.env.CRON_SECRET;
+    if (!secret || req.headers.authorization !== 'Bearer ' + secret) { res.status(401).json({ error: 'unauthorized' }); return; }
+  }
+  const hook = process.env.DISCORD_WEBHOOK_URL;
+  if (!hook) { res.status(503).json({ error: 'not_configured', message: 'Add DISCORD_WEBHOOK_URL in Vercel to get the weekly summary.' }); return; }
+  try {
+    const a = await computeAnalytics(url, token, 7, '');
+    const [gb] = await pipe(url, token, [['LRANGE', 'guestbook:entries', 0, 99]]);
+    const weekAgo = Date.now() - 7 * 86400000;
+    const notes = (gb.result || []).map((r) => { try { return JSON.parse(r); } catch (e) { return null; } }).filter((e) => e && e.t > weekAgo);
+    const fmt = (n) => Number(n || 0).toLocaleString('en-AU');
+    const lines = [
+      '**Your week on ruytha.dev** 🌸',
+      fmt(a.views) + ' page views · ' + fmt(a.visitors) + ' visitors',
+      '',
+      a.pages.length ? '**Top pages**\n' + a.pages.slice(0, 5).map((p, i) => (i + 1) + '. `' + p.name + '` · ' + fmt(p.count)).join('\n') : 'No page views this week.',
+      a.referrers.length ? '\n**Came from** ' + a.referrers.slice(0, 4).map((r) => r.name + ' (' + fmt(r.count) + ')').join(', ') : '',
+      '',
+      notes.length ? '**' + notes.length + ' new guestbook note' + (notes.length === 1 ? '' : 's') + '**\n' + notes.slice(0, 5).map((n) => '> ' + n.name + ': ' + n.msg).join('\n') : 'No new guestbook notes.',
+      '',
+      'Full numbers: https://ruytha.dev/admin'
+    ].filter((l, i, all) => !(l === '' && all[i - 1] === ''));
+    const sent = await fetch(hook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ruytha.dev', content: lines.join('\n').slice(0, 1900), allowed_mentions: { parse: [] } }) });
+    if (!sent.ok) throw new Error('Discord returned ' + sent.status);
+    res.status(200).json({ ok: true });
+  } catch (err) {
+    res.status(502).json({ error: 'failed', message: err && err.message ? err.message : 'Could not send the summary' });
   }
 }

@@ -47,6 +47,16 @@
   /* editor */
   .edhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 18px}
   .edhead .status{flex:1 1 200px;color:var(--muted);font-size:14px}
+  .sched,.restore{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px 14px;margin:0 0 14px}
+  .sched label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+  .sched .in{width:auto}
+  .restore{border-color:rgba(255,200,120,.4)}
+  .hint{color:var(--muted);font-size:13px}
+  .langsw{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+  .langsw button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:5px 12px;font:600 13px var(--font);cursor:pointer}
+  .langsw button[aria-pressed="true"]{background:var(--surface-2);color:var(--text)}
+  .langsw .hint{margin-left:6px}
+  .tag.sched{background:rgba(168,216,255,.15);color:#a8d8ff}
   .title-in{font:800 clamp(28px,4vw,42px)/1.1 var(--display);letter-spacing:-.03em;background:none;border:0;border-bottom:1px solid transparent;border-radius:0;padding:4px 0;width:100%;color:var(--text)}
   .title-in:focus{outline:none;border-bottom-color:var(--line)}
   .title-in::placeholder{color:var(--faint)}
@@ -135,8 +145,26 @@
       <button class="btn" type="button" id="backBtn">← Posts</button>
       <span class="status" id="status" role="status"></span>
       <a class="btn" id="viewLink" href="#" target="_blank" rel="noopener" hidden>View live ↗</a>
+      <button class="btn" type="button" id="schedBtn">Schedule…</button>
       <button class="btn" type="button" id="draftBtn">Save draft</button>
       <button class="btn primary" type="button" id="publishBtn">Publish</button>
+    </div>
+    <div class="sched" id="schedBox" hidden>
+      <label>Publish on <input class="in" type="datetime-local" id="schedAt"></label>
+      <span class="hint">Sydney time. It goes live within the hour after.</span>
+      <button class="btn primary" type="button" id="schedGo">Schedule post</button>
+      <button class="btn danger" type="button" id="unschedBtn" hidden>Cancel schedule</button>
+      <button class="btn" type="button" id="schedClose">Close</button>
+    </div>
+    <div class="restore" id="restoreBar" hidden>
+      <span id="restoreText">You have unsaved changes from earlier.</span>
+      <button class="btn primary" type="button" id="restoreGo">Restore them</button>
+      <button class="btn" type="button" id="restoreNo">Discard</button>
+    </div>
+    <div class="langsw" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="ja" aria-pressed="false">日本語 version</button>
+      <span class="hint" id="langHint">Optional: write a Japanese version and readers can switch between them.</span>
     </div>
 
     <input class="title-in" id="title" placeholder="Post title" aria-label="Post title" autocomplete="off">
@@ -309,13 +337,18 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   }
 
   // The finished page for one post. Written as static HTML, so link previews (Discord, X) see the real title and image.
-  function page(m, html, text){
-    var origin = SITE, url = origin + '/blog/' + m.slug, img = m.cover ? origin + m.cover : '';
+  // lang 'ja' writes the Japanese version (/blog/<slug>-ja); `other` says the post has both, so each links to the other.
+  function page(m, html, text, lang, other){
+    var JA = lang === 'ja', base = SITE + '/blog/' + m.slug;
+    var origin = SITE, url = base + (JA ? '-ja' : ''), img = m.cover ? origin + m.cover : '';
     var mins = minutes(text);
-    return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+    var when = JA ? new Date(m.date + 'T12:00:00Z').toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : niceDate(m.date);
+    var alt = other ? '<link rel="alternate" hreflang="en" href="' + esc(base) + '">\n<link rel="alternate" hreflang="ja" href="' + esc(base + '-ja') + '">\n' : '';
+    var swap = other ? '<a class="lang-alt" href="/blog/' + esc(m.slug) + (JA ? '' : '-ja') + '" hreflang="' + (JA ? 'en' : 'ja') + '">' + (JA ? 'Read in English' : '日本語で読む') + '</a>\n' : '';
+    return '<!doctype html>\n<html lang="' + (JA ? 'ja' : 'en') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
       '<title>' + esc(m.title) + ' · Ruytha</title>\n' +
       (m.description ? '<meta name="description" content="' + esc(m.description) + '">\n' : '') +
-      '<meta name="theme-color" content="#030718">\n<link rel="canonical" href="' + esc(url) + '">\n' +
+      '<meta name="theme-color" content="#030718">\n<link rel="canonical" href="' + esc(url) + '">\n' + alt +
       '<meta property="og:type" content="article">\n<meta property="og:site_name" content="Ruytha">\n' +
       '<meta property="og:title" content="' + esc(m.title) + '">\n' +
       (m.description ? '<meta property="og:description" content="' + esc(m.description) + '">\n' : '') +
@@ -327,15 +360,15 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       '<link rel="alternate" type="application/rss+xml" title="Ruytha\'s blog" href="/blog/rss.xml">\n' +
       '<link rel="stylesheet" href="/blog/blog.css?v=3">\n</head>\n<body>\n<div class="w narrow">\n' +
       '<header class="bar">\n<a class="home" href="/">Ruytha</a>\n<nav aria-label="Site"><a href="/">Home</a><a href="/blog">Blog</a></nav>\n</header>\n' +
-      '<main class="post">\n<a class="back" href="/blog">← All posts</a>\n<article>\n' +
+      '<main class="post">\n<a class="back" href="/blog">' + (JA ? '← 記事一覧' : '← All posts') + '</a>\n<article>\n' +
       (m.hero ? '<figure class="hero"><img src="' + esc(m.hero) + '" alt="" fetchpriority="high" decoding="async"></figure>\n' : '') +
       ((m.tags || []).length ? '<ul class="tags">' + m.tags.map(function(t){ return '<li><a href="/blog?tag=' + encodeURIComponent(t) + '">' + esc(t) + '</a></li>'; }).join('') + '</ul>\n' : '') +
       '<h1>' + esc(m.title) + '</h1>\n' +
       (m.description ? '<p class="sub">' + esc(m.description) + '</p>\n' : '') +
-      '<div class="byline"><img src="/assets/img/avatar-96.jpg" alt="" width="40" height="40"><span><b>Ruytha</b><small><time datetime="' + esc(m.date) + '">' + esc(niceDate(m.date)) + '</time> · ' + mins + ' min read</small></span></div>\n' +
+      '<div class="byline"><img src="/assets/img/avatar-96.jpg" alt="" width="40" height="40"><span><b>Ruytha</b><small><time datetime="' + esc(m.date) + '">' + esc(when) + '</time> · ' + (JA ? mins + '分で読めます' : mins + ' min read') + '</small></span></div>\n' + swap +
       '<div class="prose">\n' + html + '\n</div>\n</article>\n' +
       '</main>\n' +
-      '<footer class="foot"><a href="/blog">← All posts</a><a href="/blog/rss.xml">RSS feed</a><a href="/">ruytha.dev</a></footer>\n</div>\n<script src="/blog/post.js?v=1" defer><\/script>\n<script src="/assets/hit.js" defer><\/script>\n</body>\n</html>\n';
+      '<footer class="foot"><a href="/blog">← All posts</a><a href="/blog/rss.xml">RSS feed</a><a href="/">ruytha.dev</a></footer>\n</div>\n<script src="/blog/post.js?v=2" defer><\/script>\n<script src="/assets/hit.js" defer><\/script>\n</body>\n</html>\n';
   }
 
   // ---------- views ----------
@@ -355,7 +388,8 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     posts.slice().sort(function(a, b){ return b.date.localeCompare(a.date); }).forEach(function(p){
       list.appendChild(el('li', {}, [
         el('div', { class: 't' }, [el('b', { text: p.title }), el('span', { text: niceDate(p.date) + ' · /blog/' + p.slug })]),
-        el('span', { class: 'tag' + (p.draft ? '' : ' live'), text: p.draft ? 'Draft' : 'Live' }),
+        el('span', { class: 'tag' + (p.scheduled ? ' sched' : p.draft ? '' : ' live'), text: p.scheduled ? 'Scheduled · ' + p.scheduled.replace('T', ' ') : p.draft ? 'Draft' : 'Live' }),
+        p.ja ? el('span', { class: 'tag', text: '日本語' }) : null,
         p.draft ? null : el('a', { class: 'btn', href: '/blog/' + p.slug, target: '_blank', rel: 'noopener', text: 'View' }),
         el('button', { class: 'btn', type: 'button', text: 'Edit', onclick: function(){ openPost(p); } }),
         el('button', { class: 'btn danger', type: 'button', text: 'Delete', onclick: function(){ removePost(p); } })
@@ -363,21 +397,43 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     });
   }
 
-  function fill(m, text){
+  // The English and Japanese versions share the address, date, tags and pictures; title, description and text are each their own.
+  var lang = 'en', store = { en: {}, ja: {} };
+  function grab(){ store[lang] = { title: $('title').value, description: $('desc').value, text: md.value }; }
+  function load(l){ var v = store[l] || {}; $('title').value = v.title || ''; $('desc').value = v.description || ''; md.value = v.text || ''; }
+  function showLang(l){
+    lang = l; load(l);
+    document.querySelectorAll('.langsw button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.lang === l)); });
+    $('title').placeholder = l === 'ja' ? 'タイトル（日本語）' : 'Post title';
+    $('langHint').textContent = l === 'ja' ? 'Leave the Japanese text empty to publish in English only.' : (store.ja.text ? 'This post has a Japanese version too.' : 'Optional: write a Japanese version and readers can switch between them.');
+    refreshCover(); showHero(); preview();
+  }
+  function switchLang(l){ if (l === lang) return; grab(); showLang(l); }
+  document.querySelectorAll('.langsw button').forEach(function(b){ b.addEventListener('click', function(){ switchLang(b.dataset.lang); }); });
+  function fill(m, text, ja){
+    lang = 'en';
+    document.querySelectorAll('.langsw button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.lang === 'en')); });
+    $('title').placeholder = 'Post title';
+    store = { en: { title: m.title || '', description: m.description || '', text: text || '' }, ja: ja || { title: '', description: '', text: '' } };
+    $('langHint').textContent = store.ja.text ? 'This post has a Japanese version too.' : 'Optional: write a Japanese version and readers can switch between them.';
     cur = m;
     $('title').value = m.title || ''; $('slug').value = m.slug || ''; $('date').value = m.date || today(); $('desc').value = m.description || ''; $('tags').value = (m.tags || []).join(', ');
     $('slug').disabled = !m.isNew;           // a published address never changes, so links keep working
     md.value = text || '';
     $('viewLink').hidden = !!(m.isNew || m.draft); $('viewLink').href = '/blog/' + (m.slug || '');
     $('publishBtn').textContent = m.isNew || m.draft ? 'Publish' : 'Update post';
-    dirty = false; status(m.isNew ? 'New post' : m.draft ? 'Draft' : 'Live'); refreshCover(); showHero(); preview(); show('editView');
+    dirty = false; status(m.scheduled ? 'Scheduled for ' + m.scheduled.replace('T', ' ') + ' (Sydney time)' : m.isNew ? 'New post' : m.draft ? 'Draft' : 'Live'); refreshCover(); showHero(); preview(); show('editView');
+    $('schedBox').hidden = true; $('unschedBtn').hidden = !m.scheduled; $('schedAt').value = m.scheduled || '';
+    offerRestore(m);
   }
   function newPost(){ pending = {}; fill({ isNew: true, draft: true, title: '', slug: '', date: today(), description: '', cover: '', hero: '', tags: [] }, ''); $('title').focus(); }
   async function openPost(p){
     pending = {}; status('Loading…');
     try {
-      var f = fromFile((await api('GET', 'source', null, '&slug=' + p.slug)).markdown);
-      fill({ isNew: false, draft: !!p.draft, slug: p.slug, title: f.meta.title || p.title, date: f.meta.date || p.date, description: f.meta.description || '', cover: f.meta.cover || '', hero: f.meta.hero || '', tags: tagList(f.meta.tags || p.tags) }, f.body);
+      var src = await api('GET', 'source', null, '&slug=' + p.slug + (p.ja ? '&ja=1' : ''));
+      var f = fromFile(src.markdown), j = src.ja ? fromFile(src.ja) : null;
+      fill({ isNew: false, draft: !!p.draft, slug: p.slug, title: f.meta.title || p.title, date: f.meta.date || p.date, description: f.meta.description || '', cover: f.meta.cover || '', hero: f.meta.hero || '', tags: tagList(f.meta.tags || p.tags), hadJa: !!j, scheduled: p.scheduled || '', updated: p.updated || 0 },
+        f.body, j ? { title: j.meta.title || '', description: j.meta.description || '', text: j.body } : null);
     } catch (e) { alert(e.message); }
   }
 
@@ -400,9 +456,40 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       if (window.blogEnhance) window.blogEnhance($('preview'));
     }, 120);
   }
-  function touched(){ dirty = true; status('Unsaved changes'); preview(); }
+  function touched(){ dirty = true; status('Unsaved changes'); preview(); autosave(); }
 
-  $('title').addEventListener('input', function(){ if (cur && cur.isNew && !cur.slugEdited) $('slug').value = slugify(this.value); touched(); });
+  // ---------- autosave ----------
+  // Every change is kept in this browser a second after you stop typing, so a closed tab or a crash
+  // doesn't lose it. Opening the post again offers to bring it back. Cleared once the post is saved.
+  var saveTimer = null;
+  function draftKey(m){ return 'blog-autosave:' + (m && !m.isNew ? m.slug : 'new'); }
+  function autosave(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){
+      if (!cur) return; grab();
+      try { localStorage.setItem(draftKey(cur), JSON.stringify({ t: Date.now(), store: store, slug: $('slug').value, date: $('date').value, tags: $('tags').value, cover: $('cover').value, hero: cur.hero || '' })); } catch (e) {}
+    }, 1000);
+  }
+  function clearAutosave(){ try { localStorage.removeItem('blog-autosave:new'); if (cur && cur.slug) localStorage.removeItem('blog-autosave:' + cur.slug); } catch (e) {} }
+  function offerRestore(m){
+    var bar = $('restoreBar'), saved = null;
+    bar.hidden = true;
+    try { saved = JSON.parse(localStorage.getItem(draftKey(m)) || 'null'); } catch (e) {}
+    if (!saved || saved.t <= (m.updated || 0)) return;
+    var same = JSON.stringify(saved.store.en) === JSON.stringify(store.en) && JSON.stringify(saved.store.ja) === JSON.stringify(store.ja);
+    if (same) return;
+    $('restoreText').textContent = 'You have unsaved changes from ' + new Date(saved.t).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + '.';
+    bar.hidden = false;
+    $('restoreGo').onclick = function(){
+      store = saved.store; showLang('en');
+      if (m.isNew && saved.slug) $('slug').value = saved.slug;
+      $('date').value = saved.date || $('date').value; $('tags').value = saved.tags || ''; cur.hero = saved.hero || ''; cur.cover = saved.cover || '';
+      refreshCover(); showHero(); bar.hidden = true; touched();
+    };
+    $('restoreNo').onclick = function(){ try { localStorage.removeItem(draftKey(m)); } catch (e) {} bar.hidden = true; };
+  }
+
+  $('title').addEventListener('input', function(){ if (lang === 'en' && cur && cur.isNew && !cur.slugEdited) $('slug').value = slugify(this.value); touched(); });
   $('slug').addEventListener('input', function(){ cur.slugEdited = true; this.value = this.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'); touched(); });
   ['date', 'desc', 'tags'].forEach(function(id){ $(id).addEventListener('input', touched); });
   $('cover').addEventListener('change', function(){ cur.cover = this.value; touched(); });
@@ -558,26 +645,32 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   // ---------- save / publish / delete ----------
   function publicList(all){
     return all.filter(function(p){ return !p.draft; }).sort(function(a, b){ return b.date.localeCompare(a.date); })
-      .map(function(p){ return { slug: p.slug, title: p.title, date: p.date, description: p.description, cover: p.cover, tags: p.tags || [], minutes: p.minutes }; });
+      .map(function(p){ return { slug: p.slug, title: p.title, date: p.date, description: p.description, cover: p.cover, tags: p.tags || [], minutes: p.minutes, ja: !!p.ja }; });
   }
-  async function save(publish){
+  // publish: true = live now, false = draft. at: 'YYYY-MM-DDTHH:MM' = saved as a draft and published by the schedule then.
+  async function save(publish, at){
+    grab();
+    var en = store.en, ja = store.ja, hasJa = !!(ja.text && ja.text.trim());
     var m = {
-      slug: slugify($('slug').value), title: $('title').value.trim(), date: $('date').value || today(),
-      description: $('desc').value.trim(), cover: $('cover').value, hero: (cur && cur.hero) || '', tags: tagList($('tags').value), draft: !publish
+      slug: slugify($('slug').value), title: (en.title || '').trim(), date: at ? at.slice(0, 10) : ($('date').value || today()),
+      description: (en.description || '').trim(), cover: $('cover').value, hero: (cur && cur.hero) || '', tags: tagList($('tags').value), draft: !publish
     };
-    if (!m.title) { alert('Give the post a title first.'); $('title').focus(); return; }
-    if (!m.slug || RESERVED.indexOf(m.slug) > -1) { alert('Pick a different address for this post.'); $('slug').focus(); return; }
-    var text = md.value;
+    if (hasJa && !(ja.title || '').trim()) { alert('Give the Japanese version a title too (or empty its text to publish in English only).'); switchLang('ja'); $('title').focus(); return; }
+    if (!m.title) { alert('Give the post a title first.'); switchLang('en'); $('title').focus(); return; }
+    if (!m.slug || RESERVED.indexOf(m.slug) > -1 || /-ja$/.test(m.slug)) { alert('Pick a different address for this post' + (/-ja$/.test(m.slug) ? ' (addresses can’t end in “-ja”: that’s where Japanese versions live).' : '.')); $('slug').focus(); return; }
+    var text = en.text || '';
+    var mj = hasJa ? Object.assign({}, m, { title: ja.title.trim(), description: (ja.description || '').trim() }) : null;
     var wasLive = !cur.isNew && !cur.draft;
     if (!publish && wasLive && !confirm('This post is live. Saving it as a draft takes it off the blog until you publish again. Continue?')) return;
 
-    $('publishBtn').disabled = $('draftBtn').disabled = true;
-    status(publish ? 'Publishing…' : 'Saving draft…');
+    $('publishBtn').disabled = $('draftBtn').disabled = $('schedGo').disabled = true;
+    status(at ? 'Scheduling…' : publish ? 'Publishing…' : 'Saving draft…');
     try {
       var all = (await api('GET', 'list')).posts || [];
       if (cur.isNew && all.some(function(p){ return p.slug === m.slug; })) throw new Error('There’s already a post at /blog/' + m.slug + '. Change the address.');
       var cover = m.cover || m.hero || images(text)[0] || '';
-      var entry = { slug: m.slug, title: m.title, date: m.date, description: m.description, cover: cover, tags: m.tags, minutes: minutes(text), draft: m.draft, updated: Date.now() };
+      var entry = { slug: m.slug, title: m.title, date: m.date, description: m.description, cover: cover, tags: m.tags, minutes: minutes(text), draft: m.draft, ja: hasJa, updated: Date.now() };
+      if (at) entry.scheduled = at;
       all = all.filter(function(p){ return p.slug !== m.slug; }).concat([entry]);
 
       var files = [
@@ -586,23 +679,55 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
         { path: 'blog/posts.json', content: JSON.stringify(publicList(all), null, 2) + '\n' },
         { path: 'blog/rss.xml', content: rss(publicList(all)) }
       ];
-      if (publish) files.push({ path: 'blog/' + m.slug + '.html', content: page(Object.assign({}, m, { cover: cover }), render(text, false), text) });
-      var uploads = images(text).concat(m.hero && images(text).indexOf(m.hero) < 0 ? [m.hero] : []);
+      var withCover = Object.assign({}, m, { cover: cover });
+      var html = page(withCover, render(text, false), text, 'en', hasJa);
+      var htmlJa = hasJa ? page(Object.assign({}, withCover, { title: mj.title, description: mj.description }), render(ja.text, false), ja.text, 'ja', true) : '';
+      if (hasJa) files.push({ path: 'blog/posts/' + m.slug + '.ja.md', content: toFile(mj, ja.text) });
+      if (publish) {
+        files.push({ path: 'blog/' + m.slug + '.html', content: html });
+        if (hasJa) files.push({ path: 'blog/' + m.slug + '-ja.html', content: htmlJa });
+      }
+      var used = images(text).concat(hasJa ? images(ja.text) : []);
+      var uploads = used.concat(m.hero && used.indexOf(m.hero) < 0 ? [m.hero] : []).filter(function(v, i, a){ return a.indexOf(v) === i; });
       uploads.forEach(function(src){ if (pending[src]) files.push({ path: src.slice(1), sha: pending[src].sha }); });
-      var deletes = !publish && wasLive ? ['blog/' + m.slug + '.html'] : [];
+      var deletes = !publish && wasLive ? ['blog/' + m.slug + '.html'].concat(cur.hadJa ? ['blog/' + m.slug + '-ja.html'] : []) : [];
+      if (cur.hadJa && !hasJa) { deletes.push('blog/posts/' + m.slug + '.ja.md'); if (publish && wasLive) deletes.push('blog/' + m.slug + '-ja.html'); }
 
-      await api('POST', 'commit', { message: (publish ? (wasLive ? 'Update post: ' : 'Publish post: ') : 'Save draft: ') + m.title, files: files, deletes: deletes });
+      // A schedule keeps the finished pages in Redis; a post that's published or drafted again drops any schedule it had.
+      if (at) await api('POST', 'schedule', { slug: m.slug, at: at, html: html, htmlJa: htmlJa });
+      else if (cur.scheduled) await api('POST', 'unschedule', { slug: m.slug });
+      await api('POST', 'commit', { message: (at ? 'Schedule post: ' : publish ? (wasLive ? 'Update post: ' : 'Publish post: ') : 'Save draft: ') + m.title, files: files, deletes: deletes });
       uploads.forEach(function(src){ delete pending[src]; });
       posts = all;
-      fill(Object.assign({ isNew: false }, m), text);
-      status(publish ? 'Published. Live at /blog/' + m.slug + ' in about a minute.' : 'Draft saved. Only you can see it here.');
+      clearAutosave();
+      fill(Object.assign({ isNew: false, hadJa: hasJa, scheduled: at || '', updated: Date.now() }, m), text, hasJa ? { title: mj.title, description: mj.description, text: ja.text } : null);
+      status(at ? 'Scheduled for ' + at.replace('T', ' ') + ' (Sydney time). It goes live within the hour after.' : publish ? 'Published. Live at /blog/' + m.slug + ' in about a minute.' : 'Draft saved. Only you can see it here.');
       tellAdmin();
     } catch (e) {
       status(e.message);
-    } finally { $('publishBtn').disabled = $('draftBtn').disabled = false; }
+    } finally { $('publishBtn').disabled = $('draftBtn').disabled = $('schedGo').disabled = false; }
   }
   $('publishBtn').addEventListener('click', function(){ save(true); });
   $('draftBtn').addEventListener('click', function(){ save(false); });
+  $('schedBtn').addEventListener('click', function(){
+    var box = $('schedBox'); box.hidden = !box.hidden;
+    if (!box.hidden && !$('schedAt').value) { var d = new Date(Date.now() + 86400000); d.setMinutes(0); $('schedAt').value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+  });
+  $('schedClose').addEventListener('click', function(){ $('schedBox').hidden = true; });
+  $('schedGo').addEventListener('click', function(){
+    var at = $('schedAt').value;
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at)) { alert('Pick a date and time.'); return; }
+    save(false, at);
+  });
+  $('unschedBtn').addEventListener('click', async function(){
+    if (!cur || !cur.scheduled) return;
+    try {
+      await api('POST', 'unschedule', { slug: cur.slug });
+      var all = ((await api('GET', 'list')).posts || []).map(function(p){ return p.slug === cur.slug ? Object.assign({}, p, { scheduled: undefined }) : p; });
+      await api('POST', 'commit', { message: 'Cancel schedule: ' + cur.title, files: [{ path: 'blog/posts/index.json', content: JSON.stringify(all, null, 2) + '\n' }] });
+      posts = all; cur.scheduled = ''; $('unschedBtn').hidden = true; $('schedBox').hidden = true; status('Schedule cancelled. It’s a draft again.'); tellAdmin();
+    } catch (e) { status(e.message); }
+  });
   $('backBtn').addEventListener('click', async function(){ await openList(); if ($('listView').hidden === false) tellAdmin('blog-closed'); });
   $('newBtn').addEventListener('click', newPost);
 
@@ -610,7 +735,9 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     if (!confirm('Delete “' + p.title + '”? It comes off the blog and can’t be undone here.')) return;
     try {
       var all = ((await api('GET', 'list')).posts || []).filter(function(x){ return x.slug !== p.slug; });
-      var deletes = ['blog/posts/' + p.slug + '.md'].concat(p.draft ? [] : ['blog/' + p.slug + '.html']);
+      var deletes = ['blog/posts/' + p.slug + '.md'].concat(p.draft ? [] : ['blog/' + p.slug + '.html'])
+        .concat(p.ja ? ['blog/posts/' + p.slug + '.ja.md'].concat(p.draft ? [] : ['blog/' + p.slug + '-ja.html']) : []);
+      if (p.scheduled) await api('POST', 'unschedule', { slug: p.slug });
       await api('POST', 'commit', { message: 'Delete post: ' + p.title, deletes: deletes, files: [
         { path: 'blog/posts/index.json', content: JSON.stringify(all, null, 2) + '\n' },
         { path: 'blog/posts.json', content: JSON.stringify(publicList(all), null, 2) + '\n' },
