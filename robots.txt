@@ -1,7 +1,11 @@
 User-agent: *
 Allow: /$
+Allow: /sitemap
 Allow: /blog
 Disallow: /blog/write
+Disallow: /blog/draft/
 Allow: /studios
 Allow: /assets/
 Disallow: /
+
+Sitemap: https://ruytha.dev/sitemap.xml

@@ -10,6 +10,7 @@
  *   GET    /api/guestbook?admin=1             -> { settings, pending, comments }
  *   PUT    /api/guestbook?action=settings     -> { settings }   body: { blocked: [..], approve: bool, ping: bool }
  *   POST   /api/guestbook?action=approve&id=x -> { ok }         puts a held note or comment live
+ *   POST   /api/guestbook?action=reply&post=<slug>&id=x -> { entry }  body: { msg } your reply under a comment ("" removes it)
  *   DELETE /api/guestbook?id=x[&post=slug]    -> { ok }         removes a live or held one
  *
  * Notes live in the same Upstash Redis store as /api/stats:
@@ -142,6 +143,22 @@ module.exports = async function handler(req, res) {
       else cmds.push(['LPUSH', KEY, JSON.stringify(entry)], ['LTRIM', KEY, 0, KEEP - 1]);
       await run(cmds);
       res.status(200).json({ ok: true });
+      return;
+    }
+
+    if (req.method === 'POST' && action === 'reply') {
+      if (!(await requireAuth(req, res))) return;
+      const id = String(req.query.id || ''), post = String(req.query.post || '');
+      if (!SLUG.test(post)) { res.status(400).json({ error: 'bad_post' }); return; }
+      const msg = clean(body(req).msg, 600);
+      const [list] = await run([['LRANGE', COMMENTS(post), 0, -1]]);
+      const rows = list.result || [];
+      const i = rows.findIndex((r) => { try { return JSON.parse(r).id === id; } catch (e) { return false; } });
+      if (i < 0) { res.status(404).json({ error: 'not_found' }); return; }
+      const entry = JSON.parse(rows[i]);
+      if (msg) entry.reply = { msg, t: Date.now() }; else delete entry.reply;
+      await run([['LSET', COMMENTS(post), i, JSON.stringify(entry)]]);
+      res.status(200).json({ entry });
       return;
     }
 

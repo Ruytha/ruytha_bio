@@ -1,4 +1,4 @@
-/* Blog post extras, shared by every post page (and the editor preview), so old posts get them too:
+/* Blog post extras (v3: series box, author replies), shared by every post page (and the editor preview), so old posts get them too:
    - headings you can click to copy a link to that section
    - code blocks with a language label, colours and a Copy button
    - images that open full size when clicked */
@@ -177,7 +177,10 @@
     function when(t) { return new Date(t).toLocaleDateString(JA ? 'ja-JP' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
     function draw(entries) {
       cm.querySelector('.cm-n').textContent = entries.length ? '(' + entries.length + ')' : '';
-      list.innerHTML = entries.length ? entries.map(function (c) { return '<li><b>' + esc(c.sticker) + ' ' + esc(c.name) + '</b> <small>' + when(c.t) + '</small><p>' + esc(c.msg) + '</p></li>'; }).join('')
+      list.innerHTML = entries.length ? entries.map(function (c) {
+        return '<li><b>' + esc(c.sticker) + ' ' + esc(c.name) + '</b> <small>' + when(c.t) + '</small><p>' + esc(c.msg) + '</p>' +
+          (c.reply && c.reply.msg ? '<div class="cm-reply"><img src="/assets/img/avatar-96.jpg" alt="" width="28" height="28"><div><b>Ruytha</b> <span class="cm-badge">' + T('author', '作者') + '</span> <small>' + when(c.reply.t) + '</small><p>' + esc(c.reply.msg) + '</p></div></div>' : '') + '</li>';
+      }).join('')
         : '<li class="cm-empty">' + T('No comments yet. Be the first!', 'まだコメントはありません。最初の一人になってね！') + '</li>';
     }
     var entries = [];
@@ -201,10 +204,22 @@
         .then(function () { btn.disabled = false; });
     });
 
-    // more posts: the next and previous ones, then others with the same tags
+    // series box, then more posts: the next and previous ones, then others with the same tags
     fetch('/blog/posts.json').then(function (r) { return r.json(); }).then(function (all) {
       var i = all.findIndex(function (p) { return p.slug === slug; }); if (i < 0) return;
       var me = all[i], picks = [], seen = {}; seen[slug] = 1;
+      if (me.series) {
+        var parts = all.filter(function (p) { return p.series === me.series; }).sort(function (a, b) { return a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug); });
+        var at = parts.findIndex(function (p) { return p.slug === slug; });
+        if (parts.length > 1) {
+          var prevP = parts[at - 1], nextP = parts[at + 1];
+          var box = el('<nav class="series" aria-label="' + T('Series', 'シリーズ') + '"><p class="series-t">' + T('Part ' + (at + 1) + ' of ' + parts.length + ' in', 'シリーズ ' + (at + 1) + '/' + parts.length + '：') + ' <b>' + esc(me.series) + '</b></p><ol>' +
+            parts.map(function (p, n) { return '<li' + (n === at ? ' aria-current="page"' : '') + '>' + (n === at ? '<span>' + esc(p.title) + '</span>' : '<a href="/blog/' + esc(p.slug) + '">' + esc(p.title) + '</a>') + '</li>'; }).join('') + '</ol>' +
+            '<div class="series-nav">' + (prevP ? '<a href="/blog/' + esc(prevP.slug) + '">← ' + T('Previous part', '前のパート') + '</a>' : '<span></span>') + (nextP ? '<a href="/blog/' + esc(nextP.slug) + '">' + T('Next part', '次のパート') + ' →</a>' : '') + '</div></nav>');
+          prose.parentNode.insertBefore(box, prose);
+          parts.forEach(function (p) { seen[p.slug] = 1; });
+        }
+      }
       function add(p, label) { if (p && !seen[p.slug]) { seen[p.slug] = 1; picks.push({ p: p, label: label }); } }
       add(all[i - 1], T('Newer', '新しい記事')); add(all[i + 1], T('Older', '前の記事'));
       all.filter(function (p) { return (p.tags || []).some(function (t) { return (me.tags || []).indexOf(t) > -1; }); })

@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">
 <link rel="alternate" type="application/rss+xml" title="Ruytha's blog" href="/blog/rss.xml">
-<link rel="stylesheet" href="/blog/blog.css?v=2">
+<link rel="stylesheet" href="/blog/blog.css?v=4">
 </head>
 <body>
 <div class="w">
@@ -34,6 +34,8 @@
     <p class="filter" id="filter" hidden></p>
     <ul class="posts" id="posts"></ul>
     <p class="empty" id="empty" hidden>No posts yet. Check back soon.</p>
+    <nav class="pager" id="pager" aria-label="Pages" hidden></nav>
+    <nav class="archive" id="archive" aria-label="Archive" hidden></nav>
   </main>
   <footer class="foot"><a href="/legal/copyright">© Ruytha</a><a href="/blog/rss.xml">RSS feed</a><a href="/">ruytha.dev</a></footer>
 </div>
@@ -50,41 +52,92 @@
     var d = new Date(p.date + 'T12:00:00');
     return d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) + (p.minutes ? ' · ' + p.minutes + ' min read' : '');
   }
-  // posts.json is written by the blog editor whenever a post is published; it lists published posts only.
-  fetch('/blog/posts.json', { cache: 'no-cache' }).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; }).then(function(posts){
-    // /blog?tag=rant shows only posts with that tag (the tags on a post link here).
-    var tag = new URLSearchParams(location.search).get('tag');
-    if (tag) {
-      posts = posts.filter(function(p){ return (p.tags || []).indexOf(tag) > -1; });
-      var f = document.getElementById('filter'); f.hidden = false;
-      f.append('Posts tagged #' + tag + ' · ', el('a', { href: '/blog', text: 'Show all' }));
+  var PER = 10;
+  var params = new URLSearchParams(location.search);
+  function card(p){
+    var c = el('li', { class: 'pcard' + (p.cover ? '' : ' nocover') + (p.pinnedTop ? ' pinned' : '') }, [el('a', { href: '/blog/' + p.slug }, [
+      el('div', { class: 'txt' }, [
+        p.pinnedTop ? el('span', { class: 'pin', text: '📌 Pinned' }) : null,
+        el('span', { class: 'when', text: when(p) }),
+        el('h2', { text: p.title }),
+        p.description ? el('p', { text: p.description }) : null,
+        el('div', { class: 'ptags' }, (p.series ? [el('span', { class: 'ser', text: 'Series: ' + p.series })] : [])
+          .concat((p.tags || []).map(function(t){ return el('span', { text: t }); }))
+          .concat(p.ja ? [el('span', { class: 'ja', text: '日本語あり' })] : []))
+      ]),
+      p.cover ? el('div', { class: 'cover' }, [el('img', { src: p.cover, alt: '', loading: 'lazy', decoding: 'async' })]) : null
+    ])]);
+    var tags = c.querySelector('.ptags'); if (!tags.children.length) tags.remove();
+    c.dataset.find = [p.title, p.description, p.series, (p.tags || []).join(' ')].join(' ').toLowerCase();
+    return c;
+  }
+  function year(p){ return p.date.slice(0, 4); }
+  // posts.json is written by the blog editor whenever a post is published; it lists published posts only, newest first.
+  fetch('/blog/posts.json', { cache: 'no-cache' }).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; }).then(function(all){
+    var tag = params.get('tag'), yr = params.get('year'), posts = all, f = document.getElementById('filter');
+    // /blog?tag=rant or /blog?year=2026 shows only those posts.
+    if (tag || yr) {
+      posts = all.filter(function(p){ return tag ? (p.tags || []).indexOf(tag) > -1 : year(p) === yr; });
+      f.hidden = false; f.append((tag ? 'Posts tagged #' + tag : 'Posts from ' + yr) + ' · ', el('a', { href: '/blog', text: 'Show all' }));
     }
-    if (!posts.length) { document.getElementById('empty').hidden = false; return; }
-    posts.forEach(function(p){
-      var card = 
-el('li', { class: 'pcard' + (p.cover ? '' : ' nocover') }, [el('a', { href: '/blog/' + p.slug }, [
-        el('div', { class: 'txt' }, [
-          el('span', { class: 'when', text: when(p) }),
-          el('h2', { text: p.title }),
-          p.description ? el('p', { text: p.description }) : null,
-          (p.tags || []).length ? el('div', { class: 'ptags' }, p.tags.map(function(t){ return el('span', { text: t }); })) : null
-        ]),
-        p.cover ? el('div', { class: 'cover' }, [el('img', { src: p.cover, alt: '', loading: 'lazy', decoding: 'async' })]) : null
-      ])]);
-      if (p.ja) card.querySelector('.ptags') ? card.querySelector('.ptags').appendChild(el('span', { class: 'ja', text: '日本語あり' })) : card.querySelector('.txt').appendChild(el('div', { class: 'ptags' }, [el('span', { class: 'ja', text: '日本語あり' })]));
-      card.dataset.find = [p.title, p.description, (p.tags || []).join(' ')].join(' ').toLowerCase();
-      list.appendChild(card);
-    });
-    // Search: filters the cards as you type (title, description and tags).
-    var q = document.getElementById('q'), empty = document.getElementById('empty');
-    q.addEventListener('input', function(){
-      var words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean), shown = 0;
-      list.classList.toggle('searching', words.length > 0);
-      list.querySelectorAll('.pcard').forEach(function(c){
-        var hit = words.every(function(w){ return c.dataset.find.indexOf(w) > -1; });
-        c.hidden = !hit; if (hit) shown++;
+    var empty = document.getElementById('empty'), pager = document.getElementById('pager'), q = document.getElementById('q');
+    if (!posts.length) { empty.hidden = false; return; }
+
+    // The pinned post sits on top of the first page of the full list.
+    var pinned = !tag && !yr ? posts.filter(function(p){ return p.pinned; })[0] : null;
+    var rest = posts.filter(function(p){ return p !== pinned; });
+    var pages = Math.max(1, Math.ceil(rest.length / PER));
+    var pageNo = Math.min(pages, Math.max(1, parseInt(params.get('page'), 10) || 1));
+    var cards = rest.map(card), pinCard = pinned ? card(Object.assign({ pinnedTop: true }, pinned)) : null;
+
+    function show(items, withYears){
+      list.replaceChildren();
+      if (pinCard && pageNo === 1) list.appendChild(pinCard);
+      var last = '';
+      items.forEach(function(i){
+        var y = year(rest[i]);
+        if (withYears.years && y !== last) { list.appendChild(el('li', { class: 'year', text: y })); last = y; }
+        list.appendChild(cards[i]);
       });
-      empty.hidden = shown > 0; empty.textContent = shown ? '' : 'No posts match “' + q.value.trim() + '”.';
+    }
+    function pageLink(n, label, cur){
+      var u = new URLSearchParams(params); if (n > 1) u.set('page', n); else u.delete('page');
+      var qs = u.toString();
+      return cur ? el('span', { class: 'cur', 'aria-current': 'page', text: label }) : el('a', { href: '/blog' + (qs ? '?' + qs : ''), text: label });
+    }
+    function paged(){
+      var from = (pageNo - 1) * PER, idx = [];
+      for (var i = from; i < Math.min(rest.length, from + PER); i++) idx.push(i);
+      show(idx, { years: !yr && rest.some(function(p){ return year(p) !== year(rest[0]); }) });   // year headings once posts span years
+      pager.replaceChildren(); pager.hidden = pages < 2;
+      if (pages > 1) {
+        if (pageNo > 1) pager.appendChild(pageLink(pageNo - 1, '← Newer'));
+        for (var n = 1; n <= pages; n++) pager.appendChild(pageLink(n, String(n), n === pageNo));
+        if (pageNo < pages) pager.appendChild(pageLink(pageNo + 1, 'Older →'));
+      }
+    }
+    paged();
+
+    // Archive: how many posts each year, linking to that year's list.
+    var counts = {}; all.forEach(function(p){ counts[year(p)] = (counts[year(p)] || 0) + 1; });
+    var years = Object.keys(counts).sort().reverse(), arc = document.getElementById('archive');
+    if (all.length > PER || years.length > 1) {
+      arc.hidden = false;
+      arc.append(el('b', { text: 'Archive' }));
+      years.forEach(function(y){ arc.appendChild(y === yr ? el('span', { class: 'cur', text: y + ' (' + counts[y] + ')' }) : el('a', { href: '/blog?year=' + y, text: y + ' (' + counts[y] + ')' })); });
+    }
+
+    // Search: looks through every post (not just this page) by title, description, series and tags.
+    q.addEventListener('input', function(){
+      var words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      list.classList.toggle('searching', words.length > 0);
+      if (!words.length) { empty.hidden = true; paged(); return; }
+      var hits = [];
+      cards.forEach(function(c, i){ if (words.every(function(w){ return c.dataset.find.indexOf(w) > -1; })) hits.push(i); });
+      if (pinCard && words.every(function(w){ return pinCard.dataset.find.indexOf(w) > -1; })) { hits.unshift(-1); }
+      list.replaceChildren(); hits.forEach(function(i){ list.appendChild(i < 0 ? pinCard : cards[i]); });
+      pager.hidden = true;
+      empty.hidden = hits.length > 0; empty.textContent = hits.length ? '' : 'No posts match “' + q.value.trim() + '”.';
     });
   });
 })();

@@ -543,6 +543,7 @@
     .sp-search{width:100%;margin:8px 0 0;}
     .card h3{flex-wrap:wrap;}
   }
+  .gb-reply{margin-top:6px;padding:6px 10px;border-left:2px solid #f5a9c8;color:var(--text-muted);font-size:13px}
 </style>
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
 </head>
@@ -1262,7 +1263,7 @@
     ul.innerHTML = blogPosts.map(p => '<li><div class="t"><b>' + escapeHtml(p.title) + '</b><span>' + escapeHtml(p.date) + ' · /blog/' + escapeHtml(p.slug) + ((p.tags || []).length ? ' · ' + p.tags.map(t => '#' + escapeHtml(t)).join(' ') : '') + '</span></div>' +
       (p.draft ? '' : '<span class="pill views" data-views="' + escapeHtml(p.slug) + '" title="Views in the last 30 days">… views</span>') +
       '<span class="pill' + (p.scheduled || p.draft ? '' : ' live') + '">' + (p.scheduled ? 'Scheduled · ' + escapeHtml(p.scheduled.replace('T', ' ')) : p.draft ? 'Draft' : 'Live') + '</span>' +
-      (p.ja ? '<span class="pill">日本語</span>' : '') +
+      (p.ja ? '<span class="pill">日本語</span>' : '') + (p.pinned ? '<span class="pill">📌 Pinned</span>' : '') + (p.series ? '<span class="pill">Series: ' + escapeHtml(p.series) + '</span>' : '') +
       (p.draft ? '' : '<button class="btn secondary small" data-traffic="' + escapeHtml(p.slug) + '">Traffic</button>') +
       (p.draft ? '' : '<a class="btn secondary small" href="/blog/' + escapeHtml(p.slug) + '" target="_blank" rel="noopener">View</a>') +
       '<a class="btn small" href="/blog/write#edit=' + encodeURIComponent(p.slug) + '" target="_blank" rel="noopener">Edit ↗</a>' +
@@ -1361,8 +1362,9 @@
     const where = e.post ? ' <a class="muted" href="/blog/' + gbEsc(e.post) + '" target="_blank" rel="noopener" style="font-weight:400;font-size:12.5px">on /blog/' + gbEsc(e.post) + '</a>' : '';
     return '<div class="settings-card gb-admin-row">' +
       '<div><h3>' + gbEsc(e.sticker) + ' ' + gbEsc(e.name) + ' <span style="font-weight:400;color:var(--text-muted);font-size:12.5px;">' + new Date(e.t).toLocaleString() + '</span>' + where + '</h3>' +
-      '<p>' + gbEsc(e.msg) + '</p></div>' +
+      '<p>' + gbEsc(e.msg) + '</p>' + (e.reply ? '<p class="gb-reply"><b>Your reply:</b> ' + gbEsc(e.reply.msg) + '</p>' : '') + '</div>' +
       '<div class="action-row" style="margin:0">' + (kind === 'pending' ? '<button class="btn small" data-approve="' + gbEsc(e.id) + '">Approve</button>' : '') +
+      (kind === 'comment' ? '<button class="btn small" data-reply="' + gbEsc(e.id) + '" data-post="' + gbEsc(e.post) + '" data-msg="' + gbEsc(e.reply ? e.reply.msg : '') + '">' + (e.reply ? 'Edit reply' : 'Reply') + '</button>' : '') +
       '<button class="btn secondary small" data-del="' + gbEsc(e.id) + '" data-post="' + gbEsc(e.post || '') + '">Delete</button></div></div>';
   }
   const gbEmpty = (t) => '<div class="empty-state"><div>' + t + '</div></div>';
@@ -1403,6 +1405,15 @@
     b.disabled = false;
   });
   document.querySelector('.panel[data-panel="guestbook"]').addEventListener('click', async (event) => {
+    const rep = event.target.closest('[data-reply]');
+    if (rep) {
+      const text = prompt('Your reply (shown under the comment with an “author” badge). Leave it empty to remove your reply.', rep.dataset.msg || '');
+      if (text === null) return;
+      rep.disabled = true;
+      try { await apiSend('/api/guestbook?action=reply&post=' + encodeURIComponent(rep.dataset.post) + '&id=' + encodeURIComponent(rep.dataset.reply), 'POST', { msg: text.trim() }); loadGuestbook(); }
+      catch(e) { rep.disabled = false; $id('gbAdminError').innerHTML = gbEmpty(gbEsc(e.message)); }
+      return;
+    }
     const del = event.target.closest('[data-del]'), ok = event.target.closest('[data-approve]');
     const button = del || ok;
     if(!button) return;

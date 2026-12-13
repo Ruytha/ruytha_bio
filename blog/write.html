@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="/blog/blog.css?v=3">
+<link rel="stylesheet" href="/blog/blog.css?v=4">
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <style>
   body{font-size:15px;line-height:1.5}
@@ -62,6 +62,10 @@
   .title-in::placeholder{color:var(--faint)}
   .fields{display:grid;grid-template-columns:1.2fr .7fr 2fr 1fr;gap:12px;margin:14px 0 0}
   .hero-f{grid-column:span 2}
+  label.f.check{display:flex;align-items:center;gap:8px;align-self:end;padding:0 0 10px;cursor:pointer}
+  label.f.check input{width:18px;height:18px;accent-color:#f5a9c8;margin:0}
+  label.f.check span{margin:0;color:var(--text)}
+  .share-url{flex:1;min-width:220px}
   .hero-f > span{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 5px}
   .hero-pick{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .hero-pick select{flex:1;min-width:150px;width:auto}
@@ -145,6 +149,7 @@
       <button class="btn" type="button" id="backBtn">← Posts</button>
       <span class="status" id="status" role="status"></span>
       <a class="btn" id="viewLink" href="#" target="_blank" rel="noopener" hidden>View live ↗</a>
+      <button class="btn" type="button" id="shareBtn" title="A private link so someone can read it before it's live">Share draft…</button>
       <button class="btn" type="button" id="schedBtn">Schedule…</button>
       <button class="btn" type="button" id="draftBtn">Save draft</button>
       <button class="btn primary" type="button" id="publishBtn">Publish</button>
@@ -155,6 +160,14 @@
       <button class="btn primary" type="button" id="schedGo">Schedule post</button>
       <button class="btn danger" type="button" id="unschedBtn" hidden>Cancel schedule</button>
       <button class="btn" type="button" id="schedClose">Close</button>
+    </div>
+    <div class="sched" id="shareBox" hidden>
+      <span style="font-weight:600;font-size:14px">Private link</span>
+      <input class="in share-url" id="shareUrl" readonly aria-label="Private draft link">
+      <button class="btn primary" type="button" id="shareCopy">Copy</button>
+      <button class="btn danger" type="button" id="shareStop">Stop sharing</button>
+      <button class="btn" type="button" id="shareClose">Close</button>
+      <span class="hint" id="shareHint">Anyone with the link can read this version for 30 days. It isn't listed anywhere or shown to search engines. After more edits, press “Share draft…” again to update it.</span>
     </div>
     <div class="restore" id="restoreBar" hidden>
       <span id="restoreText">You have unsaved changes from earlier.</span>
@@ -174,6 +187,9 @@
       <label class="f desc"><span>Short description (shown in link previews and the post list)</span><input class="in" id="desc" maxlength="200" autocomplete="off"></label>
       <label class="f"><span>Cover image</span><select class="in" id="cover"></select></label>
       <label class="f desc"><span>Tags (separate with commas, e.g. rant, music, blender)</span><input class="in" id="tags" maxlength="120" autocomplete="off" spellcheck="false"></label>
+      <label class="f"><span>Series (links multi-part posts)</span><input class="in" id="series" maxlength="60" autocomplete="off" list="seriesList" placeholder="e.g. Blender diary"><datalist id="seriesList"></datalist></label>
+      <label class="f"><span>Listening to while writing</span><select class="in" id="song"><option value="">Nothing</option></select></label>
+      <label class="f check"><input type="checkbox" id="pinned"><span>Pin to the top of the blog</span></label>
       <div class="f hero-f"><span>Hero image (a big picture across the top of the post)</span>
         <div class="hero-pick">
           <div class="hero-thumb" id="heroThumb" aria-hidden="true"></div>
@@ -202,11 +218,14 @@
       <button type="button" data-act="ol" title="Numbered list" aria-label="Numbered list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6h10M10 12h10M10 18h10M4 4.5h1.5V9M3.5 9h3M3.5 14.5c.4-.6 1-1 1.7-1 .9 0 1.5.6 1.5 1.3 0 1.2-3.2 2.2-3.2 4.2h3.4"/></svg></button>
       <button type="button" data-act="quote" title="Quote" aria-label="Quote"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 18v-4.5C4 9.3 6 6.7 9.5 6l.6 1.6C8 8.4 7 9.9 7 12h3v6H4zm10 0v-4.5c0-4.2 2-6.8 5.5-7.5l.6 1.6C18 8.4 17 9.9 17 12h3v6h-6z"/></svg></button>
       <button type="button" data-act="code" title="Code" aria-label="Code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></button>
+      <button type="button" data-act="callout" title="Note box (tip, warning…)" aria-label="Note box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 9v4M12 16.5v.01"/></svg></button>
+      <button type="button" data-act="footnote" title="Footnote" aria-label="Footnote"><span style="font-size:12px;font-weight:800">x<sup>1</sup></span></button>
       <button type="button" data-act="hr" title="Divider line" aria-label="Divider line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/></svg></button>
       <span class="sep"></span>
       <button type="button" data-act="link" title="Link (Ctrl+K)" aria-label="Link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="lbl">Link</span></button>
       <button type="button" data-act="image" title="Add image (or paste / drop one)" aria-label="Add image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></svg><span class="lbl">Image</span></button>
       <button type="button" data-act="youtube" title="YouTube video" aria-label="YouTube video"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3L10 15z"/></svg><span class="lbl">Video</span></button>
+      <button type="button" data-act="music" title="Spotify or NyaFM song" aria-label="Song"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="lbl">Song</span></button>
     </div>
     <div class="split" id="split" data-tab="write">
       <textarea id="md" aria-label="Post text (Markdown)" spellcheck="true" placeholder="Start writing…
@@ -214,7 +233,7 @@
 Leave a blank line between paragraphs. Use the buttons above for bold, headings, images and more."></textarea>
       <article id="preview" aria-label="Preview"><figure class="hero" id="pvHero" hidden><img alt=""></figure><ul class="tags" id="pvTags"></ul><h1 class="pt" id="pvTitle"></h1><p class="sub" id="pvSub"></p><p class="meta" id="pvMeta"></p><div class="prose" id="pvBody"></div></article>
     </div>
-    <p class="hints">Shortcuts: <kbd>Ctrl</kbd>+<kbd>B</kbd> bold, <kbd>Ctrl</kbd>+<kbd>I</kbd> italic, <kbd>Ctrl</kbd>+<kbd>K</kbd> link, <kbd>Ctrl</kbd>+<kbd>S</kbd> save. Paste or drag an image straight into the text. Paste a YouTube link on its own line to embed the video. Add a caption to an image by putting it in quotes after the address: <code>![alt](/blog/images/x.jpg "Caption")</code>.</p>
+    <p class="hints">Shortcuts: <kbd>Ctrl</kbd>+<kbd>B</kbd> bold, <kbd>Ctrl</kbd>+<kbd>I</kbd> italic, <kbd>Ctrl</kbd>+<kbd>K</kbd> link, <kbd>Ctrl</kbd>+<kbd>S</kbd> save. Paste or drag an image straight into the text. Paste a YouTube, Spotify or NyaFM song link on its own line to embed it. Start a quote with <code>[!NOTE]</code>, <code>[!TIP]</code> or <code>[!WARNING]</code> for a coloured box. Footnotes: <code>text[^1]</code> and, anywhere, <code>[^1]: the note</code>. Add a caption to an image by putting it in quotes after the address: <code>![alt](/blog/images/x.jpg "Caption")</code>.</p>
     <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden multiple>
   </section>
 
@@ -266,6 +285,51 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
           (p.tags || []).map(function(t){ return '<category>' + xml(t) + '</category>\n'; }).join('') + '</item>\n';
       }).join('') + '</channel>\n</rss>\n';
   }
+  // Sitemap of the blog's posts for search engines (ruytha.dev/blog/sitemap.xml, listed in /sitemap.xml).
+  function sitemap(list){
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      list.map(function(p){
+        var mod = '<lastmod>' + (p.edited || p.date) + '</lastmod>';
+        return '<url><loc>' + SITE + '/blog/' + p.slug + '</loc>' + mod + '</url>\n' + (p.ja ? '<url><loc>' + SITE + '/blog/' + p.slug + '-ja</loc>' + mod + '</url>\n' : '');
+      }).join('') + '</urlset>\n';
+  }
+  // Share card for link previews when a post has no picture: title, tags and avatar in the site's colours.
+  function wrapLines(g, text, max){
+    var out = [], line = '';
+    Array.from(String(text)).forEach(function(ch){
+      var test = line + ch;
+      if (g.measureText(test).width > max && line) {
+        var cut = line.lastIndexOf(' ');
+        if (cut > line.length * 0.5) { out.push(line.slice(0, cut)); line = line.slice(cut + 1) + ch; }
+        else { out.push(line); line = ch.trim() ? ch : ''; }
+      } else line = test;
+    });
+    if (line.trim()) out.push(line);
+    return out;
+  }
+  function loadImg(src){ return new Promise(function(ok){ var i = new Image(); i.onload = function(){ ok(i); }; i.onerror = function(){ ok(null); }; i.src = src; }); }
+  async function shareCard(m){
+    var F = '"M PLUS Rounded 1c", system-ui, sans-serif';
+    try { await Promise.all([document.fonts.load('800 64px "M PLUS Rounded 1c"', m.title), document.fonts.load('500 26px "M PLUS Rounded 1c"')]); } catch (e) {}
+    var c = document.createElement('canvas'); c.width = 1200; c.height = 630; var g = c.getContext('2d');
+    g.fillStyle = '#030718'; g.fillRect(0, 0, 1200, 630);
+    function glow(x, y, r, col){ var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(3,7,24,0)'); g.fillStyle = gr; g.fillRect(0, 0, 1200, 630); }
+    glow(160, 60, 600, 'rgba(245,169,200,.42)'); glow(1080, 600, 660, 'rgba(156,199,242,.40)');
+    for (var i = 0; i < 80; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.12 + (i % 5) * 0.09) + ')'; g.beginPath(); g.arc((i * 937 + 211) % 1200, (i * 571 + 97) % 630, (i % 3) * 0.6 + 0.7, 0, 7); g.fill(); }
+    g.fillStyle = '#9cc7f2'; g.font = '700 26px ' + F;
+    g.fillText((m.tags || []).length ? m.tags.slice(0, 4).map(function(t){ return '#' + t; }).join('   ') : 'RUYTHA’S BLOG', 80, 120);
+    var size = 76, lines;
+    for (;;) { g.font = '800 ' + size + 'px ' + F; lines = wrapLines(g, m.title, 1040); if (lines.length <= 3 || size <= 48) break; size -= 6; }
+    lines = lines.slice(0, 4);
+    g.fillStyle = '#ffffff';
+    lines.forEach(function(l, n){ g.fillText(l, 80, 200 + size * 0.9 + n * size * 1.12); });
+    var av = await loadImg('/assets/img/avatar-96.jpg');
+    if (av) { g.save(); g.beginPath(); g.arc(116, 528, 36, 0, 7); g.clip(); g.drawImage(av, 80, 492, 72, 72); g.restore(); }
+    g.fillStyle = '#ffffff'; g.font = '700 30px ' + F; g.fillText('Ruytha', 172, 522);
+    g.fillStyle = 'rgba(255,255,255,.62)'; g.font = '500 24px ' + F; g.fillText(niceDate(m.date) + '  ·  ruytha.dev/blog', 172, 558);
+    var grd = g.createLinearGradient(0, 0, 1200, 0); grd.addColorStop(0, '#f5a9c8'); grd.addColorStop(1, '#9cc7f2'); g.fillStyle = grd; g.fillRect(0, 622, 1200, 8);
+    return new Promise(function(ok, fail){ c.toBlob(function(b){ b ? ok(b) : fail(new Error('Couldn’t make the share image.')); }, 'image/jpeg', 0.9); });
+  }
   function minutes(text){ return Math.max(1, Math.round(text.trim().split(/\s+/).filter(Boolean).length / 220)); }
   function status(t){ $('status').textContent = t || ''; }
 
@@ -284,8 +348,9 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   // ---------- Markdown ----------
   // Front matter at the top of each .md file keeps the post's details with its text.
   function toFile(m, text){
-    return '---\n' + ['title', 'date', 'description', 'cover', 'hero'].map(function(k){ return k + ': ' + JSON.stringify(m[k] || ''); }).join('\n') +
+    return '---\n' + ['title', 'date', 'description', 'cover', 'hero', 'series', 'edited'].map(function(k){ return k + ': ' + JSON.stringify(m[k] || ''); }).join('\n') +
       '\ntags: ' + JSON.stringify(m.tags || []) +
+      '\nsong: ' + JSON.stringify(m.song || null) +
       '\ndraft: ' + (m.draft ? 'true' : 'false') + '\n---\n\n' + text.replace(/\s+$/, '') + '\n';
   }
   function fromFile(src){
@@ -296,7 +361,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       m[1].split(/\r?\n/).forEach(function(line){
         var i = line.indexOf(':'); if (i < 0) return;
         var k = line.slice(0, i).trim(), v = line.slice(i + 1).trim();
-        try { meta[k] = v.charAt(0) === '"' || v.charAt(0) === '[' ? JSON.parse(v) : v === 'true' ? true : v === 'false' ? false : v; } catch (e) { meta[k] = v; }
+        try { meta[k] = v.charAt(0) === '"' || v.charAt(0) === '[' || v.charAt(0) === '{' || v === 'null' ? JSON.parse(v) : v === 'true' ? true : v === 'false' ? false : v; } catch (e) { meta[k] = v; }
       });
     }
     return { meta: meta, body: body };
@@ -308,9 +373,50 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   }
   var YT = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/|youtube\.com\/shorts\/)([\w-]{11})/;
   // Markdown -> HTML, then tidy: lone images become figures (title = caption), lone YouTube links become players.
-  function render(text, forPreview){
+  var SP = /^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{22})/;
+  var NF = /^(?:https?:\/\/(?:www\.)?ruytha\.dev)?\/fm\/?#\/track\/([^\/?#]+)\/([^\/?#]+)/;
+  var CALLOUTS = { note: ['Note', 'メモ', 'ℹ️'], tip: ['Tip', 'ヒント', '💡'], important: ['Important', '重要', '💜'], warning: ['Warning', '注意', '⚠️'], caution: ['Caution', '警告', '🛑'] };
+  // Footnotes: "text[^1]" plus a "[^1]: the note" line anywhere. Code blocks are left alone.
+  function footnotes(text){
+    var defs = {}, order = [], out = [], fence = false;
+    text.split('\n').forEach(function(line){
+      if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+      var d = !fence && /^\[\^([^\]\s]+)\]:\s*(.*)$/.exec(line);
+      if (d) defs[d[1]] = d[2]; else out.push(line);
+    });
+    fence = false;
+    var body = out.map(function(line){
+      if (/^\s*(```|~~~)/.test(line)) { fence = !fence; return line; }
+      if (fence) return line;
+      return line.replace(/\[\^([^\]\s]+)\]/g, function(all, id){
+        if (!(id in defs)) return all;
+        var n = order.indexOf(id), first = n < 0; if (first) { order.push(id); n = order.length - 1; }
+        var safe = slugify(id) || String(n + 1);
+        return '<sup class="fn-ref"><a href="#fn-' + safe + '"' + (first ? ' id="fnref-' + safe + '"' : '') + '>' + (n + 1) + '</a></sup>';
+      });
+    }).join('\n');
+    return { text: body, notes: order.map(function(id, n){ return { id: slugify(id) || String(n + 1), html: marked.parseInline(defs[id]) }; }) };
+  }
+  function render(text, forPreview, lang){
+    var JA = lang === 'ja', fn = footnotes(text);
     var box = document.createElement('div');
-    box.innerHTML = marked.parse(text, { gfm: true, breaks: false });
+    box.innerHTML = marked.parse(fn.text, { gfm: true, breaks: false });
+    if (fn.notes.length) {
+      var notes = document.createElement('section'); notes.className = 'footnotes'; notes.setAttribute('aria-label', JA ? '脚注' : 'Footnotes');
+      notes.innerHTML = '<ol>' + fn.notes.map(function(f){ return '<li id="fn-' + f.id + '">' + f.html + ' <a class="fn-back" href="#fnref-' + f.id + '" aria-label="' + (JA ? '本文に戻る' : 'Back to the text') + '">↩</a></li>'; }).join('') + '</ol>';
+      box.appendChild(notes);
+    }
+    // "> [!NOTE]" quotes become coloured note boxes (same syntax as GitHub).
+    box.querySelectorAll('blockquote').forEach(function(bq){
+      var p = bq.firstElementChild; if (!p || p.nodeName !== 'P') return;
+      var mm = /^\s*\[!(note|tip|important|warning|caution)\]\s*/i.exec(p.innerHTML); if (!mm) return;
+      var kind = mm[1].toLowerCase(), c = CALLOUTS[kind];
+      p.innerHTML = p.innerHTML.slice(mm[0].length).replace(/^<br>\s*/, '');
+      if (!p.innerHTML.trim()) p.remove();
+      var aside = document.createElement('aside'); aside.className = 'callout ' + kind; aside.setAttribute('role', 'note');
+      aside.innerHTML = '<p class="callout-t"><span aria-hidden="true">' + c[2] + '</span> ' + (JA ? c[1] : c[0]) + '</p>' + bq.innerHTML;
+      bq.replaceWith(aside);
+    });
     box.querySelectorAll('p').forEach(function(p){
       var kids = Array.prototype.filter.call(p.childNodes, function(n){ return !(n.nodeType === 3 && !n.textContent.trim()); });
       if (kids.length === 1 && kids[0].nodeName === 'IMG') {
@@ -323,6 +429,17 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
         var wrap = document.createElement('div'); wrap.className = 'video';
         wrap.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>';
         p.replaceWith(wrap);
+      } else if (kids.length === 1 && kids[0].nodeName === 'A' && SP.test(kids[0].getAttribute('href') || '')) {
+        var s = SP.exec(kids[0].getAttribute('href')), small = s[1] === 'track' || s[1] === 'episode';
+        var sp = document.createElement('div'); sp.className = 'spotify' + (small ? ' small' : '');
+        sp.innerHTML = '<iframe src="https://open.spotify.com/embed/' + s[1] + '/' + s[2] + '?theme=0" title="Spotify player" height="' + (small ? 152 : 352) + '" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>';
+        p.replaceWith(sp);
+      } else if (kids.length === 1 && kids[0].nodeName === 'A' && NF.test(kids[0].getAttribute('href') || '')) {
+        var f = NF.exec(kids[0].getAttribute('href')), ar = '', tr = '';
+        try { ar = decodeURIComponent(f[1]); tr = decodeURIComponent(f[2]); } catch (e) { return; }
+        var card = document.createElement('a'); card.className = 'np-card'; card.href = '/fm/#/track/' + encodeURIComponent(ar) + '/' + encodeURIComponent(tr);
+        card.innerHTML = '<img src="/fm/api/art?artist=' + encodeURIComponent(ar) + '&album=&track=' + encodeURIComponent(tr) + '" alt="" loading="lazy"><span><small>' + (JA ? '🎧 NyaFMで見る' : '🎧 On NyaFM') + '</small><b>' + esc(tr) + '</b><span>' + esc(ar) + '</span></span>';
+        p.replaceWith(card);
       }
     });
     box.querySelectorAll('img').forEach(function(img){
@@ -340,7 +457,14 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   // lang 'ja' writes the Japanese version (/blog/<slug>-ja); `other` says the post has both, so each links to the other.
   function page(m, html, text, lang, other){
     var JA = lang === 'ja', base = SITE + '/blog/' + m.slug;
-    var origin = SITE, url = base + (JA ? '-ja' : ''), img = m.cover ? origin + m.cover : '';
+    var origin = SITE, url = base + (JA ? '-ja' : ''), img = m.cover ? origin + m.cover : m.og ? origin + '/blog/og/' + m.slug + '.jpg' : '';
+    var upd = m.edited && m.edited > m.date ? (JA ? new Date(m.edited + 'T12:00:00Z').toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : niceDate(m.edited)) : '';
+    var ld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: m.title, description: m.description || undefined, datePublished: m.date, dateModified: m.edited || m.date,
+      inLanguage: JA ? 'ja' : 'en', url: url, mainEntityOfPage: url, image: img ? [img] : undefined, keywords: (m.tags || []).join(', ') || undefined,
+      author: { '@type': 'Person', name: 'Ruytha', url: SITE }, publisher: { '@type': 'Person', name: 'Ruytha', url: SITE } };
+    var song = m.song && m.song.track ? '<a class="song" href="/fm/#/track/' + encodeURIComponent(m.song.artist) + '/' + encodeURIComponent(m.song.track) + '">' +
+      (m.song.image ? '<img src="' + esc(m.song.image) + '" alt="" width="40" height="40" loading="lazy">' : '<span class="song-ph" aria-hidden="true">♪</span>') +
+      '<span><small>' + (JA ? '書きながら聴いていた曲' : 'Listening to while writing') + '</small><b>' + esc(m.song.track) + '</b> · ' + esc(m.song.artist) + '</span></a>\n' : '';
     var mins = minutes(text);
     var when = JA ? new Date(m.date + 'T12:00:00Z').toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : niceDate(m.date);
     var alt = other ? '<link rel="alternate" hreflang="en" href="' + esc(base) + '">\n<link rel="alternate" hreflang="ja" href="' + esc(base + '-ja') + '">\n' : '';
@@ -354,21 +478,22 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       (m.description ? '<meta property="og:description" content="' + esc(m.description) + '">\n' : '') +
       '<meta property="og:url" content="' + esc(url) + '">\n' +
       (img ? '<meta property="og:image" content="' + esc(img) + '">\n<meta name="twitter:card" content="summary_large_image">\n' : '<meta name="twitter:card" content="summary">\n') +
-      '<meta property="article:published_time" content="' + esc(m.date) + '">\n' +
+      '<meta property="article:published_time" content="' + esc(m.date) + '">\n' + (m.edited ? '<meta property="article:modified_time" content="' + esc(m.edited) + '">\n' : '') +
+      '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '<\/script>\n' +
       '<link rel="icon" href="/assets/img/favicon.png">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n' +
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">\n' +
       '<link rel="alternate" type="application/rss+xml" title="Ruytha\'s blog" href="/blog/rss.xml">\n' +
-      '<link rel="stylesheet" href="/blog/blog.css?v=3">\n</head>\n<body>\n<div class="w narrow">\n' +
+      '<link rel="stylesheet" href="/blog/blog.css?v=4">\n</head>\n<body>\n<div class="w narrow">\n' +
       '<header class="bar">\n<a class="home" href="/">Ruytha</a>\n<nav aria-label="Site"><a href="/">Home</a><a href="/blog">Blog</a></nav>\n</header>\n' +
       '<main class="post">\n<a class="back" href="/blog">' + (JA ? '← 記事一覧' : '← All posts') + '</a>\n<article>\n' +
       (m.hero ? '<figure class="hero"><img src="' + esc(m.hero) + '" alt="" fetchpriority="high" decoding="async"></figure>\n' : '') +
       ((m.tags || []).length ? '<ul class="tags">' + m.tags.map(function(t){ return '<li><a href="/blog?tag=' + encodeURIComponent(t) + '">' + esc(t) + '</a></li>'; }).join('') + '</ul>\n' : '') +
       '<h1>' + esc(m.title) + '</h1>\n' +
       (m.description ? '<p class="sub">' + esc(m.description) + '</p>\n' : '') +
-      '<div class="byline"><img src="/assets/img/avatar-96.jpg" alt="" width="40" height="40"><span><b>Ruytha</b><small><time datetime="' + esc(m.date) + '">' + esc(when) + '</time> · ' + (JA ? mins + '分で読めます' : mins + ' min read') + '</small></span></div>\n' + swap +
+      '<div class="byline"><img src="/assets/img/avatar-96.jpg" alt="" width="40" height="40"><span><b>Ruytha</b><small><time datetime="' + esc(m.date) + '">' + esc(when) + '</time> · ' + (JA ? mins + '分で読めます' : mins + ' min read') + (upd ? ' · ' + (JA ? '更新 ' : 'Updated ') + '<time datetime="' + esc(m.edited) + '">' + esc(upd) + '</time>' : '') + '</small></span></div>\n' + song + swap +
       '<div class="prose">\n' + html + '\n</div>\n</article>\n' +
       '</main>\n' +
-      '<footer class="foot"><a href="/blog">← All posts</a><a href="/blog/rss.xml">RSS feed</a><a href="/">ruytha.dev</a></footer>\n</div>\n<script src="/blog/post.js?v=2" defer><\/script>\n<script src="/assets/hit.js" defer><\/script>\n</body>\n</html>\n';
+      '<footer class="foot"><a href="/blog">← All posts</a><a href="/blog/rss.xml">RSS feed</a><a href="/">ruytha.dev</a></footer>\n</div>\n<script src="/blog/post.js?v=3" defer><\/script>\n<script src="/assets/hit.js" defer><\/script>\n</body>\n</html>\n';
   }
 
   // ---------- views ----------
@@ -418,6 +543,10 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     $('langHint').textContent = store.ja.text ? 'This post has a Japanese version too.' : 'Optional: write a Japanese version and readers can switch between them.';
     cur = m;
     $('title').value = m.title || ''; $('slug').value = m.slug || ''; $('date').value = m.date || today(); $('desc').value = m.description || ''; $('tags').value = (m.tags || []).join(', ');
+    $('series').value = m.series || ''; $('pinned').checked = !!m.pinned; setSong(m.song || null);
+    var names = []; posts.forEach(function(p){ if (p.series && names.indexOf(p.series) < 0) names.push(p.series); });
+    $('seriesList').replaceChildren.apply($('seriesList'), names.map(function(v){ return el('option', { value: v }); }));
+    $('shareBox').hidden = true;
     $('slug').disabled = !m.isNew;           // a published address never changes, so links keep working
     md.value = text || '';
     $('viewLink').hidden = !!(m.isNew || m.draft); $('viewLink').href = '/blog/' + (m.slug || '');
@@ -432,7 +561,8 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     try {
       var src = await api('GET', 'source', null, '&slug=' + p.slug + (p.ja ? '&ja=1' : ''));
       var f = fromFile(src.markdown), j = src.ja ? fromFile(src.ja) : null;
-      fill({ isNew: false, draft: !!p.draft, slug: p.slug, title: f.meta.title || p.title, date: f.meta.date || p.date, description: f.meta.description || '', cover: f.meta.cover || '', hero: f.meta.hero || '', tags: tagList(f.meta.tags || p.tags), hadJa: !!j, scheduled: p.scheduled || '', updated: p.updated || 0 },
+      fill({ isNew: false, draft: !!p.draft, slug: p.slug, title: f.meta.title || p.title, date: f.meta.date || p.date, description: f.meta.description || '', cover: f.meta.cover || '', hero: f.meta.hero || '', tags: tagList(f.meta.tags || p.tags), hadJa: !!j, scheduled: p.scheduled || '', updated: p.updated || 0,
+          series: f.meta.series || p.series || '', edited: f.meta.edited || p.edited || '', song: f.meta.song || null, pinned: !!p.pinned, og: !!p.og },
         f.body, j ? { title: j.meta.title || '', description: j.meta.description || '', text: j.body } : null);
     } catch (e) { alert(e.message); }
   }
@@ -452,7 +582,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       $('pvMeta').textContent = niceDate($('date').value || today()) + ' · ' + minutes(md.value) + ' min read';
       var h = cur && cur.hero;
       $('pvHero').hidden = !h; if (h) $('pvHero').firstChild.src = pending[h] ? pending[h].url : h;
-      $('pvBody').innerHTML = render(md.value, true);
+      $('pvBody').innerHTML = render(md.value, true, lang);
       if (window.blogEnhance) window.blogEnhance($('preview'));
     }, 120);
   }
@@ -491,7 +621,27 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
 
   $('title').addEventListener('input', function(){ if (lang === 'en' && cur && cur.isNew && !cur.slugEdited) $('slug').value = slugify(this.value); touched(); });
   $('slug').addEventListener('input', function(){ cur.slugEdited = true; this.value = this.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'); touched(); });
-  ['date', 'desc', 'tags'].forEach(function(id){ $(id).addEventListener('input', touched); });
+  ['date', 'desc', 'tags', 'series'].forEach(function(id){ $(id).addEventListener('input', touched); });
+  $('song').addEventListener('change', touched); $('pinned').addEventListener('change', touched);
+
+  // ---------- "listening to while writing" ----------
+  // Picks from your latest NyaFM plays; a song already on the post stays in the list.
+  var songs = [];
+  function songKey(x){ return x ? x.artist + '\u0001' + x.track : ''; }
+  function setSong(chosen){
+    var box = $('song'), list = songs.slice();
+    if (chosen && chosen.track && !list.some(function(x){ return songKey(x) === songKey(chosen); })) list.unshift(chosen);
+    box.replaceChildren(el('option', { value: '', text: 'Nothing' }));
+    list.forEach(function(x){ box.appendChild(el('option', { value: songKey(x), text: x.track + ' · ' + x.artist, selected: chosen && songKey(x) === songKey(chosen) ? '' : null })); });
+    box._list = list;
+  }
+  function pickedSong(){ var box = $('song'); return (box._list || []).filter(function(x){ return songKey(x) === box.value; })[0] || null; }
+  fetch('/v1/users/Ruytha/recent?limit=20').then(function(r){ return r.json(); }).then(function(d){
+    var seen = {};
+    songs = (d.scrobbles || []).filter(function(x){ var k = songKey(x); if (seen[k]) return false; seen[k] = 1; return true; })
+      .slice(0, 12).map(function(x){ return { track: x.track, artist: x.artist, image: x.image || '' }; });
+    if (cur) setSong(pickedSong() || cur.song);
+  }).catch(function(){});
   $('cover').addEventListener('change', function(){ cur.cover = this.value; touched(); });
   md.addEventListener('input', function(){ touched(); refreshCover(); });
 
@@ -572,6 +722,25 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       put('[' + label + '](' + url.trim() + ')', 1, 1 + label.length);
     },
     image: function(){ $('file').click(); },
+    callout: function(){
+      var kind = (prompt('Box type: note, tip, important, warning or caution', 'note') || '').trim().toLowerCase();
+      if (!kind) return;
+      if (!CALLOUTS[kind]) { alert('Pick one of: note, tip, important, warning, caution.'); return; }
+      var s = sel(); block('> [!' + kind.toUpperCase() + ']\n> ' + (s.text || 'Something worth pointing out.').split('\n').join('\n> '));
+    },
+    footnote: function(){
+      var note = prompt('Footnote text'); if (!note || !note.trim()) return;
+      var n = 1; while (md.value.indexOf('[^' + n + ']') > -1) n++;
+      put('[^' + n + ']');
+      md.setSelectionRange(md.value.length, md.value.length);
+      put((/\n\n$/.test(md.value) ? '' : /\n$/.test(md.value) ? '\n' : '\n\n') + '[^' + n + ']: ' + note.trim() + '\n');
+    },
+    music: function(){
+      var url = (prompt('Paste a Spotify link (song, album or playlist) or a NyaFM song page link') || '').trim();
+      if (!url) return;
+      if (!SP.test(url) && !NF.test(url)) { alert('That doesn’t look like a Spotify or NyaFM song link.'); return; }
+      block(url);
+    },
     youtube: function(){
       var url = prompt('Paste a YouTube link');
       if (!url) return;
@@ -645,7 +814,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   // ---------- save / publish / delete ----------
   function publicList(all){
     return all.filter(function(p){ return !p.draft; }).sort(function(a, b){ return b.date.localeCompare(a.date); })
-      .map(function(p){ return { slug: p.slug, title: p.title, date: p.date, description: p.description, cover: p.cover, tags: p.tags || [], minutes: p.minutes, ja: !!p.ja }; });
+      .map(function(p){ return { slug: p.slug, title: p.title, date: p.date, description: p.description, cover: p.cover, tags: p.tags || [], minutes: p.minutes, ja: !!p.ja, edited: p.edited || undefined, pinned: p.pinned || undefined, series: p.series || undefined }; });
   }
   // publish: true = live now, false = draft. at: 'YYYY-MM-DDTHH:MM' = saved as a draft and published by the schedule then.
   async function save(publish, at){
@@ -653,14 +822,17 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     var en = store.en, ja = store.ja, hasJa = !!(ja.text && ja.text.trim());
     var m = {
       slug: slugify($('slug').value), title: (en.title || '').trim(), date: at ? at.slice(0, 10) : ($('date').value || today()),
-      description: (en.description || '').trim(), cover: $('cover').value, hero: (cur && cur.hero) || '', tags: tagList($('tags').value), draft: !publish
+      description: (en.description || '').trim(), cover: $('cover').value, hero: (cur && cur.hero) || '', tags: tagList($('tags').value), draft: !publish,
+      series: $('series').value.trim().slice(0, 60), song: pickedSong(), edited: cur.edited || ''
     };
+    var pin = $('pinned').checked;
     if (hasJa && !(ja.title || '').trim()) { alert('Give the Japanese version a title too (or empty its text to publish in English only).'); switchLang('ja'); $('title').focus(); return; }
     if (!m.title) { alert('Give the post a title first.'); switchLang('en'); $('title').focus(); return; }
     if (!m.slug || RESERVED.indexOf(m.slug) > -1 || /-ja$/.test(m.slug)) { alert('Pick a different address for this post' + (/-ja$/.test(m.slug) ? ' (addresses can’t end in “-ja”: that’s where Japanese versions live).' : '.')); $('slug').focus(); return; }
     var text = en.text || '';
     var mj = hasJa ? Object.assign({}, m, { title: ja.title.trim(), description: (ja.description || '').trim() }) : null;
     var wasLive = !cur.isNew && !cur.draft;
+    if (publish && wasLive && !at) m.edited = today();   // shows "Updated <date>" on the post
     if (!publish && wasLive && !confirm('This post is live. Saving it as a draft takes it off the blog until you publish again. Continue?')) return;
 
     $('publishBtn').disabled = $('draftBtn').disabled = $('schedGo').disabled = true;
@@ -669,19 +841,31 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       var all = (await api('GET', 'list')).posts || [];
       if (cur.isNew && all.some(function(p){ return p.slug === m.slug; })) throw new Error('There’s already a post at /blog/' + m.slug + '. Change the address.');
       var cover = m.cover || m.hero || images(text)[0] || '';
-      var entry = { slug: m.slug, title: m.title, date: m.date, description: m.description, cover: cover, tags: m.tags, minutes: minutes(text), draft: m.draft, ja: hasJa, updated: Date.now() };
+      // No picture to show in link previews: make a share card for the post.
+      var ogFile = null; m.og = !!cur.og;
+      if (!cover && (publish || at)) {
+        status('Making the share image…');
+        var card = await shareCard(m);
+        ogFile = { path: 'blog/og/' + m.slug + '.jpg', sha: (await api('POST', 'image', { data: await base64(card) })).sha };
+        m.og = true;
+        status(at ? 'Scheduling…' : 'Publishing…');
+      }
+      var entry = { slug: m.slug, title: m.title, date: m.date, description: m.description, cover: cover, tags: m.tags, minutes: minutes(text), draft: m.draft, ja: hasJa, updated: Date.now(),
+        series: m.series || undefined, edited: m.edited || undefined, pinned: pin || undefined, og: m.og || undefined };
       if (at) entry.scheduled = at;
-      all = all.filter(function(p){ return p.slug !== m.slug; }).concat([entry]);
+      all = all.filter(function(p){ return p.slug !== m.slug; }).map(function(p){ return pin && p.pinned ? Object.assign({}, p, { pinned: undefined }) : p; }).concat([entry]);
 
       var files = [
         { path: 'blog/posts/' + m.slug + '.md', content: toFile(m, text) },
         { path: 'blog/posts/index.json', content: JSON.stringify(all, null, 2) + '\n' },
         { path: 'blog/posts.json', content: JSON.stringify(publicList(all), null, 2) + '\n' },
-        { path: 'blog/rss.xml', content: rss(publicList(all)) }
+        { path: 'blog/rss.xml', content: rss(publicList(all)) },
+        { path: 'blog/sitemap.xml', content: sitemap(publicList(all)) }
       ];
+      if (ogFile) files.push(ogFile);
       var withCover = Object.assign({}, m, { cover: cover });
-      var html = page(withCover, render(text, false), text, 'en', hasJa);
-      var htmlJa = hasJa ? page(Object.assign({}, withCover, { title: mj.title, description: mj.description }), render(ja.text, false), ja.text, 'ja', true) : '';
+      var html = page(withCover, render(text, false, 'en'), text, 'en', hasJa);
+      var htmlJa = hasJa ? page(Object.assign({}, withCover, { title: mj.title, description: mj.description }), render(ja.text, false, 'ja'), ja.text, 'ja', true) : '';
       if (hasJa) files.push({ path: 'blog/posts/' + m.slug + '.ja.md', content: toFile(mj, ja.text) });
       if (publish) {
         files.push({ path: 'blog/' + m.slug + '.html', content: html });
@@ -700,13 +884,39 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       uploads.forEach(function(src){ delete pending[src]; });
       posts = all;
       clearAutosave();
-      fill(Object.assign({ isNew: false, hadJa: hasJa, scheduled: at || '', updated: Date.now() }, m), text, hasJa ? { title: mj.title, description: mj.description, text: ja.text } : null);
+      fill(Object.assign({ isNew: false, hadJa: hasJa, scheduled: at || '', updated: Date.now(), pinned: pin }, m), text, hasJa ? { title: mj.title, description: mj.description, text: ja.text } : null);
       status(at ? 'Scheduled for ' + at.replace('T', ' ') + ' (Sydney time). It goes live within the hour after.' : publish ? 'Published. Live at /blog/' + m.slug + ' in about a minute.' : 'Draft saved. Only you can see it here.');
       tellAdmin();
     } catch (e) {
       status(e.message);
     } finally { $('publishBtn').disabled = $('draftBtn').disabled = $('schedGo').disabled = false; }
   }
+  // ---------- private draft links ----------
+  // The page as it would look, kept on the server for 30 days at /blog/draft/<random>.
+  $('shareBtn').addEventListener('click', async function(){
+    grab();
+    var t = store[lang], slug = slugify($('slug').value) || slugify(store.en.title);
+    if (!slug || !(t.title || '').trim()) { alert('Give the post a title first.'); return; }
+    var unsaved = images(t.text || '').concat(cur.hero ? [cur.hero] : []).some(function(src){ return pending[src]; });
+    if (unsaved && !confirm('Some new pictures aren’t saved yet, so they won’t show on the shared page. Save a draft first to include them. Share anyway?')) return;
+    var m = { slug: slug, title: t.title.trim(), date: $('date').value || today(), description: (t.description || '').trim(), cover: '', hero: cur.hero || '', tags: tagList($('tags').value), song: pickedSong() };
+    var b = this; b.disabled = true; status('Making a private link…');
+    try {
+      var out = await api('POST', 'share', { slug: slug, html: page(m, render(t.text || '', false, lang), t.text || '', lang, false) });
+      $('shareUrl').value = location.origin + out.url; $('shareBox').hidden = false; $('shareUrl').select();
+      status('Private link ready' + (lang === 'ja' ? ' (Japanese version)' : '') + '.');
+    } catch (e) { status(e.message); }
+    b.disabled = false;
+  });
+  $('shareCopy').addEventListener('click', function(){
+    var v = $('shareUrl').value, b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function(){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy'; }, 1400); }, function(){ $('shareUrl').select(); document.execCommand('copy'); });
+  });
+  $('shareStop').addEventListener('click', async function(){
+    try { await api('POST', 'unshare', { slug: slugify($('slug').value) }); $('shareBox').hidden = true; status('The private link no longer works.'); } catch (e) { status(e.message); }
+  });
+  $('shareClose').addEventListener('click', function(){ $('shareBox').hidden = true; });
+
   $('publishBtn').addEventListener('click', function(){ save(true); });
   $('draftBtn').addEventListener('click', function(){ save(false); });
   $('schedBtn').addEventListener('click', function(){
@@ -736,13 +946,16 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     try {
       var all = ((await api('GET', 'list')).posts || []).filter(function(x){ return x.slug !== p.slug; });
       var deletes = ['blog/posts/' + p.slug + '.md'].concat(p.draft ? [] : ['blog/' + p.slug + '.html'])
-        .concat(p.ja ? ['blog/posts/' + p.slug + '.ja.md'].concat(p.draft ? [] : ['blog/' + p.slug + '-ja.html']) : []);
+        .concat(p.ja ? ['blog/posts/' + p.slug + '.ja.md'].concat(p.draft ? [] : ['blog/' + p.slug + '-ja.html']) : [])
+        .concat(p.og ? ['blog/og/' + p.slug + '.jpg'] : []);
       if (p.scheduled) await api('POST', 'unschedule', { slug: p.slug });
       await api('POST', 'commit', { message: 'Delete post: ' + p.title, deletes: deletes, files: [
         { path: 'blog/posts/index.json', content: JSON.stringify(all, null, 2) + '\n' },
         { path: 'blog/posts.json', content: JSON.stringify(publicList(all), null, 2) + '\n' },
-        { path: 'blog/rss.xml', content: rss(publicList(all)) }
+        { path: 'blog/rss.xml', content: rss(publicList(all)) },
+        { path: 'blog/sitemap.xml', content: sitemap(publicList(all)) }
       ] });
+      api('POST', 'unshare', { slug: p.slug }).catch(function(){});
       posts = all; renderList(); tellAdmin();
     } catch (e) { alert(e.message); }
   }
@@ -808,6 +1021,6 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   })();
 })();
 </script>
-<script src="/blog/post.js?v=1"></script>
+<script src="/blog/post.js?v=3"></script>
 </body>
 </html>
