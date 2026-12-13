@@ -9,5 +9,19 @@
     "draft": false,
     "updated": 1794299743607,
     "tags": []
+  },
+  {
+    "slug": "how-i-met-tame-impala",
+    "title": "How I Met Tame Impala",
+    "date": "2026-12-13",
+    "description": "",
+    "cover": "/blog/images/how-i-met-tame-impala-hero-8y849r.jpg",
+    "tags": [
+      "music"
+    ],
+    "minutes": 2,
+    "draft": false,
+    "ja": false,
+    "updated": 1797139952041
   }
 ]

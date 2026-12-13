@@ -1,11 +1,24 @@
 [
   {
+    "slug": "how-i-met-tame-impala",
+    "title": "How I Met Tame Impala",
+    "date": "2026-12-13",
+    "description": "",
+    "cover": "/blog/images/how-i-met-tame-impala-hero-8y849r.jpg",
+    "tags": [
+      "music"
+    ],
+    "minutes": 2,
+    "ja": false
+  },
+  {
     "slug": "welcome",
     "title": "Welcome!",
     "date": "2026-11-10",
     "description": "This is the first blog on my very cool website!",
     "cover": "",
+    "tags": [],
     "minutes": 1,
-    "tags": []
+    "ja": false
   }
 ]
