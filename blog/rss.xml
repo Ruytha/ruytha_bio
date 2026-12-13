@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>Ruytha's blog</title>
+<link>https://ruytha.dev/blog</link>
+<description>Reviews, thoughts and things I've been up to.</description>
+<language>en</language>
+<atom:link href="https://ruytha.dev/blog/rss.xml" rel="self" type="application/rss+xml"/>
+<item>
+<title>Welcome!</title>
+<link>https://ruytha.dev/blog/welcome</link>
+<guid isPermaLink="true">https://ruytha.dev/blog/welcome</guid>
+<pubDate>Tue, 10 Nov 2026 12:00:00 GMT</pubDate>
+<description>This is the first blog on my very cool website!</description>
+</item>
+</channel>
+</rss>

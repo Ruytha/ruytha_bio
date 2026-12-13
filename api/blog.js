@@ -12,7 +12,7 @@ const { getFile, createBlob, commitChanges } = require('../lib/github');
 
 const MAX_IMAGE = 4 * 1024 * 1024;        // base64 characters; Vercel caps request bodies at 4.5 MB
 // The editor may only write inside blog/, and never over the page shells or the editor itself.
-const ALLOWED = /^blog\/(posts\/[a-z0-9-]+\.md|posts\/index\.json|posts\.json|[a-z0-9-]+\.html|images\/[a-z0-9-]+\.(jpg|png|gif|webp))$/;
+const ALLOWED = /^blog\/(posts\/[a-z0-9-]+\.md|posts\/index\.json|posts\.json|rss\.xml|[a-z0-9-]+\.html|images\/[a-z0-9-]+\.(jpg|png|gif|webp))$/;
 const PROTECTED = ['blog/index.html', 'blog/write.html'];
 
 function okPath(p) { return typeof p === 'string' && ALLOWED.test(p) && !PROTECTED.includes(p); }

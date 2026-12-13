@@ -3,6 +3,7 @@ title: "Welcome!"
 date: "2026-11-10"
 description: "This is the first blog on my very cool website!"
 cover: ""
+tags: []
 draft: false
 ---
 

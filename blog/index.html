@@ -16,7 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="/blog/blog.css?v=1">
+<link rel="alternate" type="application/rss+xml" title="Ruytha's blog" href="/blog/rss.xml">
+<link rel="stylesheet" href="/blog/blog.css?v=2">
 </head>
 <body>
 <div class="w">
@@ -29,10 +30,11 @@
       <h1>Blog</h1>
       <p>Reviews, thoughts and things I've been up to.</p>
     </section>
+    <p class="filter" id="filter" hidden></p>
     <ul class="posts" id="posts"></ul>
     <p class="empty" id="empty" hidden>No posts yet. Check back soon.</p>
   </main>
-  <footer class="foot"><span>© Ruytha</span><a href="/">ruytha.dev</a></footer>
+  <footer class="foot"><a href="/legal/copyright">© Ruytha</a><a href="/blog/rss.xml">RSS feed</a><a href="/">ruytha.dev</a></footer>
 </div>
 <script>
 (function(){
@@ -49,13 +51,21 @@
   }
   // posts.json is written by the blog editor whenever a post is published; it lists published posts only.
   fetch('/blog/posts.json', { cache: 'no-cache' }).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; }).then(function(posts){
+    // /blog?tag=rant shows only posts with that tag (the tags on a post link here).
+    var tag = new URLSearchParams(location.search).get('tag');
+    if (tag) {
+      posts = posts.filter(function(p){ return (p.tags || []).indexOf(tag) > -1; });
+      var f = document.getElementById('filter'); f.hidden = false;
+      f.append('Posts tagged #' + tag + ' · ', el('a', { href: '/blog', text: 'Show all' }));
+    }
     if (!posts.length) { document.getElementById('empty').hidden = false; return; }
     posts.forEach(function(p){
       list.appendChild(el('li', { class: 'pcard' + (p.cover ? '' : ' nocover') }, [el('a', { href: '/blog/' + p.slug }, [
         el('div', { class: 'txt' }, [
           el('span', { class: 'when', text: when(p) }),
           el('h2', { text: p.title }),
-          p.description ? el('p', { text: p.description }) : null
+          p.description ? el('p', { text: p.description }) : null,
+          (p.tags || []).length ? el('div', { class: 'ptags' }, p.tags.map(function(t){ return el('span', { text: t }); })) : null
         ]),
         p.cover ? el('div', { class: 'cover' }, [el('img', { src: p.cover, alt: '', loading: 'lazy', decoding: 'async' })]) : null
       ])]));

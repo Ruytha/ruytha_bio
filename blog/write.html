@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="/blog/blog.css?v=1">
+<link rel="stylesheet" href="/blog/blog.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <style>
   body{font-size:15px;line-height:1.5}
@@ -127,6 +127,7 @@
       <label class="f"><span>Date</span><input class="in" id="date" type="date"></label>
       <label class="f desc"><span>Short description (shown in link previews and the post list)</span><input class="in" id="desc" maxlength="200" autocomplete="off"></label>
       <label class="f"><span>Cover image</span><select class="in" id="cover"></select></label>
+      <label class="f desc"><span>Tags (separate with commas, e.g. rant, music, blender)</span><input class="in" id="tags" maxlength="120" autocomplete="off" spellcheck="false"></label>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Editor view">
@@ -156,7 +157,7 @@
       <textarea id="md" aria-label="Post text (Markdown)" spellcheck="true" placeholder="Start writing…
 
 Leave a blank line between paragraphs. Use the buttons above for bold, headings, images and more."></textarea>
-      <article id="preview" aria-label="Preview"><h1 class="pt" id="pvTitle"></h1><p class="meta" id="pvMeta"></p><div class="prose" id="pvBody"></div></article>
+      <article id="preview" aria-label="Preview"><ul class="tags" id="pvTags"></ul><h1 class="pt" id="pvTitle"></h1><p class="sub" id="pvSub"></p><p class="meta" id="pvMeta"></p><div class="prose" id="pvBody"></div></article>
     </div>
     <p class="hints">Shortcuts: <kbd>Ctrl</kbd>+<kbd>B</kbd> bold, <kbd>Ctrl</kbd>+<kbd>I</kbd> italic, <kbd>Ctrl</kbd>+<kbd>K</kbd> link, <kbd>Ctrl</kbd>+<kbd>S</kbd> save. Paste or drag an image straight into the text. Paste a YouTube link on its own line to embed the video. Add a caption to an image by putting it in quotes after the address: <code>![alt](/blog/images/x.jpg "Caption")</code>.</p>
     <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden multiple>
@@ -191,6 +192,25 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   function slugify(s){ return String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); }
   function today(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function niceDate(iso){ return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+  function tagList(v){
+    var out = [];
+    (Array.isArray(v) ? v : String(v || '').split(',')).forEach(function(t){ t = slugify(t).slice(0, 24); if (t && out.indexOf(t) < 0 && out.length < 6) out.push(t); });
+    return out;
+  }
+  function xml(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]; }); }
+  // RSS feed of published posts, rewritten on every publish or delete (ruytha.dev/blog/rss.xml).
+  function rss(list){
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n' +
+      '<title>Ruytha\'s blog</title>\n<link>' + SITE + '/blog</link>\n<description>Reviews, thoughts and things I\'ve been up to.</description>\n<language>en</language>\n' +
+      '<atom:link href="' + SITE + '/blog/rss.xml" rel="self" type="application/rss+xml"/>\n' +
+      list.map(function(p){
+        var url = SITE + '/blog/' + p.slug;
+        return '<item>\n<title>' + xml(p.title) + '</title>\n<link>' + url + '</link>\n<guid isPermaLink="true">' + url + '</guid>\n' +
+          '<pubDate>' + new Date(p.date + 'T12:00:00Z').toUTCString() + '</pubDate>\n' +
+          (p.description ? '<description>' + xml(p.description) + '</description>\n' : '') +
+          (p.tags || []).map(function(t){ return '<category>' + xml(t) + '</category>\n'; }).join('') + '</item>\n';
+      }).join('') + '</channel>\n</rss>\n';
+  }
   function minutes(text){ return Math.max(1, Math.round(text.trim().split(/\s+/).filter(Boolean).length / 220)); }
   function status(t){ $('status').textContent = t || ''; }
 
@@ -210,6 +230,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   // Front matter at the top of each .md file keeps the post's details with its text.
   function toFile(m, text){
     return '---\n' + ['title', 'date', 'description', 'cover'].map(function(k){ return k + ': ' + JSON.stringify(m[k] || ''); }).join('\n') +
+      '\ntags: ' + JSON.stringify(m.tags || []) +
       '\ndraft: ' + (m.draft ? 'true' : 'false') + '\n---\n\n' + text.replace(/\s+$/, '') + '\n';
   }
   function fromFile(src){
@@ -220,7 +241,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       m[1].split(/\r?\n/).forEach(function(line){
         var i = line.indexOf(':'); if (i < 0) return;
         var k = line.slice(0, i).trim(), v = line.slice(i + 1).trim();
-        try { meta[k] = v.charAt(0) === '"' ? JSON.parse(v) : v === 'true' ? true : v === 'false' ? false : v; } catch (e) { meta[k] = v; }
+        try { meta[k] = v.charAt(0) === '"' || v.charAt(0) === '[' ? JSON.parse(v) : v === 'true' ? true : v === 'false' ? false : v; } catch (e) { meta[k] = v; }
       });
     }
     return { meta: meta, body: body };
@@ -276,12 +297,17 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       '<meta property="article:published_time" content="' + esc(m.date) + '">\n' +
       '<link rel="icon" href="/assets/img/favicon.png">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n' +
       '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap">\n' +
-      '<link rel="stylesheet" href="/blog/blog.css?v=1">\n</head>\n<body>\n<div class="w narrow">\n' +
+      '<link rel="alternate" type="application/rss+xml" title="Ruytha\'s blog" href="/blog/rss.xml">\n' +
+      '<link rel="stylesheet" href="/blog/blog.css?v=2">\n</head>\n<body>\n<div class="w narrow">\n' +
       '<header class="bar">\n<a class="home" href="/">Ruytha</a>\n<nav aria-label="Site"><a href="/">Home</a><a href="/blog">Blog</a></nav>\n</header>\n' +
-      '<main class="post">\n<a class="back" href="/blog">← All posts</a>\n<article>\n<h1>' + esc(m.title) + '</h1>\n' +
-      '<p class="meta"><time datetime="' + esc(m.date) + '">' + esc(niceDate(m.date)) + '</time> · ' + mins + ' min read</p>\n' +
-      '<div class="prose">\n' + html + '\n</div>\n</article>\n</main>\n' +
-      '<footer class="foot"><a href="/blog">← More posts</a><a href="/">ruytha.dev</a></footer>\n</div>\n</body>\n</html>\n';
+      '<main class="post">\n<a class="back" href="/blog">← All posts</a>\n<article>\n' +
+      ((m.tags || []).length ? '<ul class="tags">' + m.tags.map(function(t){ return '<li><a href="/blog?tag=' + encodeURIComponent(t) + '">' + esc(t) + '</a></li>'; }).join('') + '</ul>\n' : '') +
+      '<h1>' + esc(m.title) + '</h1>\n' +
+      (m.description ? '<p class="sub">' + esc(m.description) + '</p>\n' : '') +
+      '<div class="byline"><img src="/assets/img/avatar-96.jpg" alt="" width="40" height="40"><span><b>Ruytha</b><small><time datetime="' + esc(m.date) + '">' + esc(niceDate(m.date)) + '</time> · ' + mins + ' min read</small></span></div>\n' +
+      '<div class="prose">\n' + html + '\n</div>\n</article>\n' +
+      '<aside class="notice"><p>© ' + m.date.slice(0, 4) + ' Ruytha. All rights reserved.</p><p>If you quote or share this post, please <b>credit me with a link</b> to the original post. See <a href="/legal/copyright">Copyright &amp; Credits</a>.</p></aside>\n</main>\n' +
+      '<footer class="foot"><a href="/blog">← All posts</a><a href="/blog/rss.xml">RSS feed</a><a href="/">ruytha.dev</a></footer>\n</div>\n<script src="/blog/post.js?v=1" defer><\/script>\n</body>\n</html>\n';
   }
 
   // ---------- views ----------
@@ -311,19 +337,19 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
 
   function fill(m, text){
     cur = m;
-    $('title').value = m.title || ''; $('slug').value = m.slug || ''; $('date').value = m.date || today(); $('desc').value = m.description || '';
+    $('title').value = m.title || ''; $('slug').value = m.slug || ''; $('date').value = m.date || today(); $('desc').value = m.description || ''; $('tags').value = (m.tags || []).join(', ');
     $('slug').disabled = !m.isNew;           // a published address never changes, so links keep working
     md.value = text || '';
     $('viewLink').hidden = !!(m.isNew || m.draft); $('viewLink').href = '/blog/' + (m.slug || '');
     $('publishBtn').textContent = m.isNew || m.draft ? 'Publish' : 'Update post';
     dirty = false; status(m.isNew ? 'New post' : m.draft ? 'Draft' : 'Live'); refreshCover(); preview(); show('editView');
   }
-  function newPost(){ pending = {}; fill({ isNew: true, draft: true, title: '', slug: '', date: today(), description: '', cover: '' }, ''); $('title').focus(); }
+  function newPost(){ pending = {}; fill({ isNew: true, draft: true, title: '', slug: '', date: today(), description: '', cover: '', tags: [] }, ''); $('title').focus(); }
   async function openPost(p){
     pending = {}; status('Loading…');
     try {
       var f = fromFile((await api('GET', 'source', null, '&slug=' + p.slug)).markdown);
-      fill({ isNew: false, draft: !!p.draft, slug: p.slug, title: f.meta.title || p.title, date: f.meta.date || p.date, description: f.meta.description || '', cover: f.meta.cover || '' }, f.body);
+      fill({ isNew: false, draft: !!p.draft, slug: p.slug, title: f.meta.title || p.title, date: f.meta.date || p.date, description: f.meta.description || '', cover: f.meta.cover || '', tags: tagList(f.meta.tags || p.tags) }, f.body);
     } catch (e) { alert(e.message); }
   }
 
@@ -337,15 +363,18 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     clearTimeout(timer);
     timer = setTimeout(function(){
       $('pvTitle').textContent = $('title').value || 'Untitled post';
+      $('pvSub').textContent = $('desc').value.trim(); $('pvSub').hidden = !$('desc').value.trim();
+      $('pvTags').replaceChildren.apply($('pvTags'), tagList($('tags').value).map(function(t){ return el('li', {}, [el('a', { href: '#', text: t })]); }));
       $('pvMeta').textContent = niceDate($('date').value || today()) + ' · ' + minutes(md.value) + ' min read';
       $('pvBody').innerHTML = render(md.value, true);
+      if (window.blogEnhance) window.blogEnhance($('preview'));
     }, 120);
   }
   function touched(){ dirty = true; status('Unsaved changes'); preview(); }
 
   $('title').addEventListener('input', function(){ if (cur && cur.isNew && !cur.slugEdited) $('slug').value = slugify(this.value); touched(); });
   $('slug').addEventListener('input', function(){ cur.slugEdited = true; this.value = this.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'); touched(); });
-  ['date', 'desc'].forEach(function(id){ $(id).addEventListener('input', touched); });
+  ['date', 'desc', 'tags'].forEach(function(id){ $(id).addEventListener('input', touched); });
   $('cover').addEventListener('change', function(){ cur.cover = this.value; touched(); });
   md.addEventListener('input', function(){ touched(); refreshCover(); });
 
@@ -470,12 +499,12 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   // ---------- save / publish / delete ----------
   function publicList(all){
     return all.filter(function(p){ return !p.draft; }).sort(function(a, b){ return b.date.localeCompare(a.date); })
-      .map(function(p){ return { slug: p.slug, title: p.title, date: p.date, description: p.description, cover: p.cover, minutes: p.minutes }; });
+      .map(function(p){ return { slug: p.slug, title: p.title, date: p.date, description: p.description, cover: p.cover, tags: p.tags || [], minutes: p.minutes }; });
   }
   async function save(publish){
     var m = {
       slug: slugify($('slug').value), title: $('title').value.trim(), date: $('date').value || today(),
-      description: $('desc').value.trim(), cover: $('cover').value, draft: !publish
+      description: $('desc').value.trim(), cover: $('cover').value, tags: tagList($('tags').value), draft: !publish
     };
     if (!m.title) { alert('Give the post a title first.'); $('title').focus(); return; }
     if (!m.slug || RESERVED.indexOf(m.slug) > -1) { alert('Pick a different address for this post.'); $('slug').focus(); return; }
@@ -489,13 +518,14 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       var all = (await api('GET', 'list')).posts || [];
       if (cur.isNew && all.some(function(p){ return p.slug === m.slug; })) throw new Error('There’s already a post at /blog/' + m.slug + '. Change the address.');
       var cover = m.cover || images(text)[0] || '';
-      var entry = { slug: m.slug, title: m.title, date: m.date, description: m.description, cover: cover, minutes: minutes(text), draft: m.draft, updated: Date.now() };
+      var entry = { slug: m.slug, title: m.title, date: m.date, description: m.description, cover: cover, tags: m.tags, minutes: minutes(text), draft: m.draft, updated: Date.now() };
       all = all.filter(function(p){ return p.slug !== m.slug; }).concat([entry]);
 
       var files = [
         { path: 'blog/posts/' + m.slug + '.md', content: toFile(m, text) },
         { path: 'blog/posts/index.json', content: JSON.stringify(all, null, 2) + '\n' },
-        { path: 'blog/posts.json', content: JSON.stringify(publicList(all), null, 2) + '\n' }
+        { path: 'blog/posts.json', content: JSON.stringify(publicList(all), null, 2) + '\n' },
+        { path: 'blog/rss.xml', content: rss(publicList(all)) }
       ];
       if (publish) files.push({ path: 'blog/' + m.slug + '.html', content: page(Object.assign({}, m, { cover: cover }), render(text, false), text) });
       images(text).forEach(function(src){ if (pending[src]) files.push({ path: src.slice(1), sha: pending[src].sha }); });
@@ -522,7 +552,8 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       var deletes = ['blog/posts/' + p.slug + '.md'].concat(p.draft ? [] : ['blog/' + p.slug + '.html']);
       await api('POST', 'commit', { message: 'Delete post: ' + p.title, deletes: deletes, files: [
         { path: 'blog/posts/index.json', content: JSON.stringify(all, null, 2) + '\n' },
-        { path: 'blog/posts.json', content: JSON.stringify(publicList(all), null, 2) + '\n' }
+        { path: 'blog/posts.json', content: JSON.stringify(publicList(all), null, 2) + '\n' },
+        { path: 'blog/rss.xml', content: rss(publicList(all)) }
       ] });
       posts = all; renderList();
     } catch (e) { alert(e.message); }
@@ -575,5 +606,6 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   })();
 })();
 </script>
+<script src="/blog/post.js?v=1"></script>
 </body>
 </html>
