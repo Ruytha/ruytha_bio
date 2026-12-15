@@ -40,3 +40,6 @@ As I make all my videos inside rec room, the set building was going to be easy a
 ![A screenshot form the set of the mv](/blog/images/making-my-first-proper-music-video-7sh3zu.png)
 
 If you are bored one day, I would really recommend making a set just for the hell of it, no ones stopping you from making it.
+
+---
+Now it gets to the point yall have been waiting for, the acting stage.
