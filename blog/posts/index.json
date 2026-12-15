@@ -40,5 +40,21 @@
     "draft": true,
     "ja": false,
     "updated": 1797327073003
+  },
+  {
+    "slug": "making-my-first-proper-music-video",
+    "title": "Making My First Proper Music Video",
+    "date": "2026-12-15",
+    "description": "",
+    "cover": "/blog/images/making-my-first-proper-music-video-7sh3zu.png",
+    "tags": [
+      "rec-room",
+      "blender",
+      "video"
+    ],
+    "minutes": 1,
+    "draft": true,
+    "ja": false,
+    "updated": 1797330105790
   }
 ]
