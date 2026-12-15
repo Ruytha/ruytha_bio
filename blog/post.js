@@ -164,39 +164,67 @@
         hs.forEach(function (h) { io.observe(h); });
       }
     }
-    // chapters: marks on the reading bar, and a "Chapter 2 of 4" pill that opens a chapter list
+    // chapters: a mark on the reading bar where each one starts
     if (chs.length >= 2) {
       var marks = Array.prototype.map.call(chs, function () { var t = document.createElement('b'); bar.appendChild(t); return t; });
-      var pill = el('<div class="ch-now" hidden><button type="button" aria-expanded="false"><span class="ch-now-n"></span><span class="ch-now-t"></span><span aria-hidden="true">▾</span></button><ol></ol></div>');
-      var menu = pill.querySelector('ol'), btn = pill.querySelector('button');
-      menu.innerHTML = Array.prototype.map.call(chs, function (c, i) { var t = c.querySelector('.ch-title'); return '<li><a href="#' + esc(c.id) + '">' + T('Chapter ' + (i + 1), '第' + (i + 1) + '章') + ' · ' + esc(t ? text(t) : '') + '</a></li>'; }).join('');
-      menu.hidden = true;
-      document.body.appendChild(pill);
-      btn.addEventListener('click', function () { var open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); });
-      menu.addEventListener('click', function () { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); });
       var place = function () {
         var r = article.getBoundingClientRect(), total = r.height - innerHeight, top = r.top + scrollY;
         chs.forEach(function (c, i) { var f = total > 0 ? (c.getBoundingClientRect().top + scrollY - top) / total : 0; marks[i].style.left = Math.min(100, Math.max(0, f * 100)) + '%'; });
       };
-      var now = -1;
-      var where = function () {
-        var cur = -1;
-        chs.forEach(function (c, i) { if (c.getBoundingClientRect().top < 140) cur = i; });
-        var end = article.getBoundingClientRect().bottom < 200;
-        pill.hidden = cur < 0 || end;
-        if (cur !== now && cur >= 0) {
-          now = cur;
-          var t = chs[cur].querySelector('.ch-title');
-          pill.querySelector('.ch-now-n').textContent = T('Chapter ' + (cur + 1) + ' of ' + chs.length, '第' + (cur + 1) + '章 / ' + chs.length);
-          pill.querySelector('.ch-now-t').textContent = t ? text(t) : '';
-          menu.querySelectorAll('a').forEach(function (a, i) { a.classList.toggle('on', i === cur); });
-          marks.forEach(function (m, i) { m.classList.toggle('done', i <= cur); });
-        }
-      };
-      addEventListener('scroll', where, { passive: true }); addEventListener('resize', place);
+      addEventListener('resize', place);
       if (window.ResizeObserver) new ResizeObserver(place).observe(article);
-      place(); where();
+      place();
     }
+
+    // Floating bar at the bottom: back to top (its ring fills as you read) and the section you're in,
+    // which opens a numbered list of sections. Sections are the chapters, or the big headings.
+    var secs = (chs.length >= 2 ? Array.prototype.map.call(chs, function (c) { return { el: c, id: c.id, title: text(c.querySelector('.ch-title') || c) }; })
+      : Array.prototype.map.call(prose.querySelectorAll('h2'), function (h) { return { el: h, id: h.id, title: text(h) }; })).filter(function (x) { return x.id; });
+    var CHEV = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    var dock = el('<div class="dock" hidden>' +
+      '<button type="button" class="dock-top" aria-label="' + T('Back to top', 'トップに戻る') + '"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="ring-bg" cx="22" cy="22" r="20"/><circle class="ring" cx="22" cy="22" r="20" pathLength="100"/></svg>' +
+      '<svg class="arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>' +
+      (secs.length >= 2 ? '<div class="dock-sec"><ol class="dock-menu" id="dockMenu" hidden>' + secs.map(function (x, i) {
+        return '<li><a href="#' + esc(x.id) + '"><span class="dock-n">#' + (i < 9 ? '0' : '') + (i + 1) + '</span><span class="dock-l">' + esc(x.title) + '</span></a></li>';
+      }).join('') + '</ol><button type="button" class="dock-pill" aria-expanded="false" aria-controls="dockMenu" aria-label="' + T('Sections', 'セクション') + '"><span class="dock-t"></span>' + CHEV + '</button></div>' : '') +
+      '</div>');
+    document.body.appendChild(dock);
+    var ring = dock.querySelector('.ring'), pillBtn = dock.querySelector('.dock-pill'), dmenu = dock.querySelector('.dock-menu');
+    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    dock.querySelector('.dock-top').addEventListener('click', function () { scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); });
+    function closeMenu() { if (dmenu && !dmenu.hidden) { dmenu.hidden = true; pillBtn.setAttribute('aria-expanded', 'false'); } }
+    if (pillBtn) {
+      pillBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = dmenu.hidden; dmenu.hidden = !open; pillBtn.setAttribute('aria-expanded', String(open));
+        if (open) { var on = dmenu.querySelector('a.on') || dmenu.querySelector('a'); on.scrollIntoView({ block: 'nearest' }); on.focus({ preventScroll: true }); }
+      });
+      dmenu.addEventListener('click', function (e) { if (e.target.closest('a')) closeMenu(); });
+      document.addEventListener('click', function (e) { if (!dock.contains(e.target)) closeMenu(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dmenu.hidden) { closeMenu(); pillBtn.focus(); } });
+      dmenu.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        var links = Array.prototype.slice.call(dmenu.querySelectorAll('a')), i = links.indexOf(document.activeElement);
+        links[(i + (e.key === 'ArrowDown' ? 1 : links.length - 1)) % links.length].focus();
+      });
+    }
+    var shownSec = -2;
+    function dockUpdate() {
+      var r = article.getBoundingClientRect(), total = r.height - innerHeight;
+      var p = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1;
+      ring.style.strokeDashoffset = String(100 - p * 100);
+      dock.hidden = scrollY < 320;
+      if (!pillBtn) return;
+      var cur = -1;
+      secs.forEach(function (x, i) { if (x.el.getBoundingClientRect().top < innerHeight * 0.3) cur = i; });
+      if (cur !== shownSec) {
+        shownSec = cur;
+        dock.querySelector('.dock-t').textContent = cur < 0 ? T('Contents', '目次') : secs[cur].title;
+        dmenu.querySelectorAll('a').forEach(function (a, i) { a.classList.toggle('on', i === cur); if (i === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      }
+    }
+    addEventListener('scroll', dockUpdate, { passive: true }); addEventListener('resize', dockUpdate); dockUpdate();
 
     if (!slug) return;
 
