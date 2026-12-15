@@ -24,5 +24,21 @@
     "draft": false,
     "ja": false,
     "updated": 1797139952041
+  },
+  {
+    "slug": "ttml-guide",
+    "title": "Ruytha's FULL guide to TTMLs",
+    "date": "2026-12-15",
+    "description": "",
+    "cover": "",
+    "tags": [
+      "ttml",
+      "syncing",
+      "guide"
+    ],
+    "minutes": 1,
+    "draft": true,
+    "ja": false,
+    "updated": 1797327073003
   }
 ]
