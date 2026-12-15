@@ -11,9 +11,6 @@ song: null
 draft: true
 ---
 
-# intro
-
-
 Hey guys, welcome to my blog post of making my first Music Video!
 
 With this mv (I am going to call it MV from now on, but it stands for Music Video) I've  already made it before, but that was for a little joke between me and my friend. This time I am doing it properly with a story board and a proper story to go along with the song.
