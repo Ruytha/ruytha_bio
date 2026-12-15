@@ -99,7 +99,21 @@
     });
   }
 
-  function enhance(root) { root = root || document; headings(root); codeBlocks(root); images(root); }
+  // "Next chapter" at the end of every chapter but the last (works in the editor preview too).
+  function chapterLinks(root) {
+    var cs = root.querySelectorAll('.prose section.chapter');
+    var JA = (root.closest ? root.closest('[lang]') : null) ? root.closest('[lang]').lang === 'ja' : document.documentElement.lang === 'ja';
+    cs.forEach(function (c, i) {
+      if (c.querySelector(':scope > .ch-next') || !cs[i + 1]) return;
+      var nx = cs[i + 1], t = nx.querySelector('.ch-title');
+      var a = document.createElement('a'); a.className = 'ch-next'; a.href = '#' + nx.id;
+      a.innerHTML = '<small>' + (JA ? '次の章' : 'Next chapter') + '</small><b></b><span aria-hidden="true">→</span>';
+      a.querySelector('b').textContent = (t ? t.textContent : '').trim();
+      c.appendChild(a);
+    });
+  }
+
+  function enhance(root) { root = root || document; headings(root); codeBlocks(root); images(root); chapterLinks(root); }
   window.blogEnhance = enhance;
   if (document.querySelector('article .prose')) {
     enhance(document);
@@ -128,14 +142,19 @@
     }
     addEventListener('scroll', progress, { passive: true }); addEventListener('resize', progress); progress();
 
-    // table of contents, when there are 3+ headings
-    var hs = prose.querySelectorAll('h2, h3');
-    if (hs.length >= 3) {
+    // table of contents, when there are chapters or 3+ headings
+    var hs = prose.querySelectorAll('h2, h3'), chs = prose.querySelectorAll('section.chapter');
+    function text(h) { var c = h.cloneNode(true); c.querySelectorAll('.h-link').forEach(function (b) { b.remove(); }); return c.textContent.trim(); }
+    if (chs.length >= 2 || hs.length >= 3) {
       var items = Array.prototype.map.call(hs, function (h) {
-        var label = h.cloneNode(true); label.querySelectorAll('.h-link').forEach(function (b) { b.remove(); });
-        return '<li class="' + h.tagName.toLowerCase() + '"><a href="#' + esc(h.id) + '">' + esc(label.textContent.trim()) + '</a></li>';
+        if (h.classList.contains('ch-title')) {
+          var n = Array.prototype.indexOf.call(chs, h.closest('section.chapter')) + 1;
+          return '<li class="ch"><a href="#' + esc(h.id) + '"><span class="ch-num">' + T(n + '.', '第' + n + '章') + '</span> ' + esc(text(h)) + '</a></li>';
+        }
+        return '<li class="' + h.tagName.toLowerCase() + (chs.length && h.closest('section.chapter') ? ' in-ch' : '') + '"><a href="#' + esc(h.id) + '">' + esc(text(h)) + '</a></li>';
       }).join('');
-      var toc = el('<nav class="toc" aria-label="' + T('On this page', 'このページの内容') + '"><details open><summary>' + T('On this page', 'このページの内容') + '</summary><ol>' + items + '</ol></details></nav>');
+      var label = chs.length >= 2 ? T('Chapters', '目次') : T('On this page', 'このページの内容');
+      var toc = el('<nav class="toc' + (chs.length >= 2 ? ' has-ch' : '') + '" aria-label="' + label + '"><details open><summary>' + label + '</summary><ol>' + items + '</ol></details></nav>');
       prose.parentNode.insertBefore(toc, prose);
       if ('IntersectionObserver' in window) {
         var links = toc.querySelectorAll('a');
@@ -145,6 +164,40 @@
         hs.forEach(function (h) { io.observe(h); });
       }
     }
+    // chapters: marks on the reading bar, and a "Chapter 2 of 4" pill that opens a chapter list
+    if (chs.length >= 2) {
+      var marks = Array.prototype.map.call(chs, function () { var t = document.createElement('b'); bar.appendChild(t); return t; });
+      var pill = el('<div class="ch-now" hidden><button type="button" aria-expanded="false"><span class="ch-now-n"></span><span class="ch-now-t"></span><span aria-hidden="true">▾</span></button><ol></ol></div>');
+      var menu = pill.querySelector('ol'), btn = pill.querySelector('button');
+      menu.innerHTML = Array.prototype.map.call(chs, function (c, i) { var t = c.querySelector('.ch-title'); return '<li><a href="#' + esc(c.id) + '">' + T('Chapter ' + (i + 1), '第' + (i + 1) + '章') + ' · ' + esc(t ? text(t) : '') + '</a></li>'; }).join('');
+      menu.hidden = true;
+      document.body.appendChild(pill);
+      btn.addEventListener('click', function () { var open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); });
+      menu.addEventListener('click', function () { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); });
+      var place = function () {
+        var r = article.getBoundingClientRect(), total = r.height - innerHeight, top = r.top + scrollY;
+        chs.forEach(function (c, i) { var f = total > 0 ? (c.getBoundingClientRect().top + scrollY - top) / total : 0; marks[i].style.left = Math.min(100, Math.max(0, f * 100)) + '%'; });
+      };
+      var now = -1;
+      var where = function () {
+        var cur = -1;
+        chs.forEach(function (c, i) { if (c.getBoundingClientRect().top < 140) cur = i; });
+        var end = article.getBoundingClientRect().bottom < 200;
+        pill.hidden = cur < 0 || end;
+        if (cur !== now && cur >= 0) {
+          now = cur;
+          var t = chs[cur].querySelector('.ch-title');
+          pill.querySelector('.ch-now-n').textContent = T('Chapter ' + (cur + 1) + ' of ' + chs.length, '第' + (cur + 1) + '章 / ' + chs.length);
+          pill.querySelector('.ch-now-t').textContent = t ? text(t) : '';
+          menu.querySelectorAll('a').forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+          marks.forEach(function (m, i) { m.classList.toggle('done', i <= cur); });
+        }
+      };
+      addEventListener('scroll', where, { passive: true }); addEventListener('resize', place);
+      if (window.ResizeObserver) new ResizeObserver(place).observe(article);
+      place(); where();
+    }
+
     if (!slug) return;
 
     // reactions

@@ -211,6 +211,7 @@
       <button type="button" data-act="strike" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
       <button type="button" data-act="highlight" title="Highlight" aria-label="Highlight"><span style="background:rgba(156,199,242,.35);padding:0 4px;border-radius:3px">H</span></button>
       <span class="sep"></span>
+      <button type="button" data-act="chapter" title="New chapter" aria-label="New chapter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2"/><path d="M9 7h6M9 11h4"/></svg><span class="lbl">Chapter</span></button>
       <button type="button" data-act="h2" title="Big heading" aria-label="Big heading">H2</button>
       <button type="button" data-act="h3" title="Small heading" aria-label="Small heading">H3</button>
       <span class="sep"></span>
@@ -233,7 +234,7 @@
 Leave a blank line between paragraphs. Use the buttons above for bold, headings, images and more."></textarea>
       <article id="preview" aria-label="Preview"><figure class="hero" id="pvHero" hidden><img alt=""></figure><ul class="tags" id="pvTags"></ul><h1 class="pt" id="pvTitle"></h1><p class="sub" id="pvSub"></p><p class="meta" id="pvMeta"></p><div class="prose" id="pvBody"></div></article>
     </div>
-    <p class="hints">Shortcuts: <kbd>Ctrl</kbd>+<kbd>B</kbd> bold, <kbd>Ctrl</kbd>+<kbd>I</kbd> italic, <kbd>Ctrl</kbd>+<kbd>K</kbd> link, <kbd>Ctrl</kbd>+<kbd>S</kbd> save. Paste or drag an image straight into the text. Paste a YouTube, Spotify or NyaFM song link on its own line to embed it. Start a quote with <code>[!NOTE]</code>, <code>[!TIP]</code> or <code>[!WARNING]</code> for a coloured box. Footnotes: <code>text[^1]</code> and, anywhere, <code>[^1]: the note</code>. Add a caption to an image by putting it in quotes after the address: <code>![alt](/blog/images/x.jpg "Caption")</code>.</p>
+    <p class="hints">Shortcuts: <kbd>Ctrl</kbd>+<kbd>B</kbd> bold, <kbd>Ctrl</kbd>+<kbd>I</kbd> italic, <kbd>Ctrl</kbd>+<kbd>K</kbd> link, <kbd>Ctrl</kbd>+<kbd>S</kbd> save. Paste or drag an image straight into the text. Paste a YouTube, Spotify or NyaFM song link on its own line to embed it. Start a line with <code># </code> (or press Chapter) to begin a new chapter. Start a quote with <code>[!NOTE]</code>, <code>[!TIP]</code> or <code>[!WARNING]</code> for a coloured box. Footnotes: <code>text[^1]</code> and, anywhere, <code>[^1]: the note</code>. Add a caption to an image by putting it in quotes after the address: <code>![alt](/blog/images/x.jpg "Caption")</code>.</p>
     <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden multiple>
   </section>
 
@@ -401,6 +402,18 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     var JA = lang === 'ja', fn = footnotes(text);
     var box = document.createElement('div');
     box.innerHTML = marked.parse(fn.text, { gfm: true, breaks: false });
+    // Chapters: each "# Title" line starts one. Everything up to the next "# " belongs to it.
+    var starts = Array.prototype.filter.call(box.children, function(n){ return n.nodeName === 'H1'; });
+    starts.forEach(function(h, i){
+      var sec = document.createElement('section'); sec.className = 'chapter'; sec.id = 'chapter-' + (i + 1);
+      var head = document.createElement('header'); head.className = 'ch-head';
+      var title = document.createElement('h2'); title.className = 'ch-title'; title.innerHTML = h.innerHTML;
+      head.innerHTML = '<span class="ch-n">' + (JA ? '第' + (i + 1) + '章' : 'Chapter ' + (i + 1)) + '</span>';
+      head.appendChild(title); sec.appendChild(head);
+      var n = h.nextSibling;
+      while (n && n.nodeName !== 'H1') { var next = n.nextSibling; sec.appendChild(n); n = next; }
+      h.replaceWith(sec);
+    });
     if (fn.notes.length) {
       var notes = document.createElement('section'); notes.className = 'footnotes'; notes.setAttribute('aria-label', JA ? '脚注' : 'Footnotes');
       notes.innerHTML = '<ol>' + fn.notes.map(function(f){ return '<li id="fn-' + f.id + '">' + f.html + ' <a class="fn-back" href="#fnref-' + f.id + '" aria-label="' + (JA ? '本文に戻る' : 'Back to the text') + '">↩</a></li>'; }).join('') + '</ol>';
@@ -722,6 +735,10 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       put('[' + label + '](' + url.trim() + ')', 1, 1 + label.length);
     },
     image: function(){ $('file').click(); },
+    chapter: function(){
+      var t = prompt('Chapter title'); if (!t || !t.trim()) return;
+      block('# ' + t.trim().replace(/^#+\s*/, ''));
+    },
     callout: function(){
       var kind = (prompt('Box type: note, tip, important, warning or caution', 'note') || '').trim().toLowerCase();
       if (!kind) return;
