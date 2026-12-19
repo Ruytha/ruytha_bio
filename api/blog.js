@@ -15,21 +15,37 @@
  * GET  /api/blog?action=cron            the hourly "publish-scheduled" schedule (Authorization: Bearer CRON_SECRET):
  *                                       publishes every scheduled post whose time has come.
  *
+ * Writers (people Ruytha invited; any Clerk account listed in blog:writers):
+ * GET  /api/blog?action=me              -> { role: 'admin' | 'writer', name, avatar }   (403 for anyone else)
+ * POST /api/blog?action=join            -> { ok }   body { code, name, link?, avatar? }: accept an invite link
+ * GET  list / source                    only their own posts
+ * POST /api/blog?action=image           as above
+ * POST /api/blog?action=submit          -> { ok }   body { slug, isNew, review, title, description, tags, series, cover, hero, markdown, ja?, images }
+ *                                       saves their post as a draft (review: true sends it to Ruytha). The server writes the
+ *                                       files itself; writers never write pages, lists or other people's posts. Changes to a
+ *                                       post that's already live wait in <slug>.next.md until Ruytha publishes them.
+ * POST /api/blog?action=remove          -> { ok }   body { slug }: delete their own post that was never published
+ * Admin only: GET writers, POST invite, POST writer { id, remove | name }, POST sendback { slug, note }
+ *
  * A scheduled post is saved as a draft by the editor, and its finished page waits in Redis
  * (blog:scheduled) until the schedule commits it, with the post lists and RSS feed updated.
  */
 const crypto = require('crypto');
-const { requireAuth } = require('../lib/auth');
+const { verifyUserToken, getBearerToken } = require('../lib/auth');
 const { getFile, createBlob, commitChanges } = require('../lib/github');
 
 const MAX_IMAGE = 4 * 1024 * 1024;        // base64 characters; Vercel caps request bodies at 4.5 MB
 // The editor may only write inside blog/, and never over the page shells or the editor itself.
-const ALLOWED = /^blog\/(posts\/[a-z0-9-]+(\.ja)?\.md|posts\/index\.json|posts\.json|rss\.xml|sitemap\.xml|og\/[a-z0-9-]+\.jpg|[a-z0-9-]+\.html|images\/[a-z0-9-]+\.(jpg|png|gif|webp))$/;
+const ALLOWED = /^blog\/(posts\/[a-z0-9-]+(\.next)?(\.ja)?\.md|posts\/index\.json|posts\.json|rss\.xml|sitemap\.xml|og\/[a-z0-9-]+\.jpg|[a-z0-9-]+\.html|images\/[a-z0-9-]+\.(jpg|png|gif|webp))$/;
 const SCHEDULED = 'blog:scheduled';
 const SITE = 'https://ruytha.dev';
 const SHARE = (k) => 'blog:share:' + k;          // shared draft page, by its private key
 const SHARE_OF = (slug) => 'blog:sharekey:' + slug; // the key a post's draft is shared under, so re-sharing updates the same link
 const SHARE_DAYS = 30;
+const WRITERS = 'blog:writers';                   // hash: Clerk user id -> { name, avatar, link, added }
+const INVITE = (c) => 'blog:invite:' + c;         // one-use invite codes, 7 days
+const RESERVED = ['index', 'write', 'posts', 'images', 'blog', 'draft', 'og'];
+const IMG = /^\/blog\/images\/[a-z0-9-]+\.(jpg|png|gif|webp)$/;
 
 function redis(commands) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -48,7 +64,7 @@ const xml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 // Same list and feed the editor writes.
 function publicList(all) {
   return all.filter((p) => !p.draft).sort((a, b) => b.date.localeCompare(a.date))
-    .map((p) => ({ slug: p.slug, title: p.title, date: p.date, description: p.description, cover: p.cover, tags: p.tags || [], minutes: p.minutes, ja: !!p.ja, edited: p.edited || undefined, pinned: p.pinned || undefined, series: p.series || undefined }));
+    .map((p) => ({ slug: p.slug, title: p.title, date: p.date, description: p.description, cover: p.cover, tags: p.tags || [], minutes: p.minutes, ja: !!p.ja, edited: p.edited || undefined, pinned: p.pinned || undefined, series: p.series || undefined, by: p.by || undefined }));
 }
 function sitemap(list) {
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -96,6 +112,71 @@ async function publishDue() {
 }
 const PROTECTED = ['blog/index.html', 'blog/write.html'];
 
+// ---------- writers ----------
+// Same front matter the editor writes (blog/write.html toFile).
+function toFile(m, text) {
+  return '---\n' + ['title', 'date', 'description', 'cover', 'hero', 'series', 'edited'].map((k) => k + ': ' + JSON.stringify(m[k] || '')).join('\n') +
+    '\ntags: ' + JSON.stringify(m.tags || []) + '\nsong: null\ndraft: true\n---\n\n' + String(text || '').replace(/\s+$/, '') + '\n';
+}
+const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+function tagsOf(v) { return (Array.isArray(v) ? v : []).map((t) => clip(t, 30).toLowerCase()).filter(Boolean).filter((t, i, a) => a.indexOf(t) === i).slice(0, 6); }
+function httpsUrl(v, hosts) {
+  try { const u = new URL(String(v || '')); return u.protocol === 'https:' && (!hosts || hosts.some((h) => u.hostname === h || u.hostname.endsWith('.' + h))) ? u.href.slice(0, 300) : ''; } catch (e) { return ''; }
+}
+async function readIndex() { try { return JSON.parse((await getFile('blog/posts/index.json')).content); } catch (e) { return []; } }
+async function writerOf(id) {
+  try { const [r] = await redis([['HGET', WRITERS, id]]); return r.result ? JSON.parse(r.result) : null; } catch (e) { return null; }
+}
+async function exists(path) {
+  try { await getFile(path); return true; } catch (e) { return !/\(404\)/.test(e.message); }
+}
+function ping(text) {
+  const hook = process.env.DISCORD_WEBHOOK_URL;
+  if (!hook) return Promise.resolve();
+  return fetch(hook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1900), allowed_mentions: { parse: [] } }) }).catch(() => {});
+}
+
+// A writer's post: the server builds every file from what they send, so they can only ever change their own post.
+async function submit(me, body) {
+  const slug = clip(body.slug, 60);
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || RESERVED.includes(slug) || /-ja$/.test(slug)) return [400, 'Pick a different address for this post.'];
+  const title = clip(body.title, 140), md = String(body.markdown || '');
+  if (!title) return [400, 'Give the post a title first.'];
+  if (md.length > 200000) return [400, 'This post is too long to save.'];
+  const ja = body.ja && String(body.ja.markdown || '').trim() ? { title: clip(body.ja.title, 140), description: clip(body.ja.description, 200), markdown: String(body.ja.markdown) } : null;
+  if (ja && !ja.title) return [400, 'Give the Japanese version a title too.'];
+  if (ja && ja.markdown.length > 200000) return [400, 'The Japanese version is too long to save.'];
+  const all = await readIndex(), old = all.find((p) => p.slug === slug);
+  if (old && (body.isNew || old.author !== me.id)) return [409, body.isNew ? 'There’s already a post at /blog/' + slug + '. Change the address.' : 'That post isn’t yours to change.'];
+  const live = !!(old && !old.draft);
+  const cover = IMG.test(String(body.cover || '')) ? body.cover : '', hero = IMG.test(String(body.hero || '')) ? body.hero : '';
+  const images = (Array.isArray(body.images) ? body.images : []).slice(0, 30);
+  for (const im of images) {
+    if (!im || !IMG.test('/' + String(im.path || '').replace(/^\//, '')) || !/^[0-9a-f]{40}$/.test(String(im.sha || ''))) return [400, 'One of the pictures has a bad name.'];
+    if (await exists(String(im.path).replace(/^\//, ''))) return [409, 'A picture with that name already exists. Upload it again.'];
+  }
+  const m = { title, date: (old && old.date) || sydneyNow().slice(0, 10), description: clip(body.description, 200), cover, hero, series: clip(body.series, 60), tags: tagsOf(body.tags) };
+  const words = md.trim().split(/\s+/).filter(Boolean).length;
+  const review = body.review ? 'pending' : (old && old.review === 'changes' ? 'changes' : undefined);
+  const by = { name: me.name, avatar: me.avatar || undefined, link: me.link || undefined };
+  // A live post keeps showing its published version; the new text waits beside it.
+  const stem = 'blog/posts/' + slug + (live ? '.next' : '');
+  const files = [{ path: stem + '.md', content: toFile(m, md) }];
+  if (ja) files.push({ path: stem + '.ja.md', content: toFile(Object.assign({}, m, { title: ja.title, description: ja.description }), ja.markdown) });
+  const deletes = [];
+  if (!ja && old && (live ? old.nextJa : old.ja)) deletes.push(stem + '.ja.md');
+  images.forEach((im) => files.push({ path: String(im.path).replace(/^\//, ''), sha: String(im.sha) }));
+  const entry = live
+    ? Object.assign({}, old, { pendingEdit: true, nextJa: !!ja || undefined, review, reviewNote: review === 'pending' ? undefined : old.reviewNote, submitted: body.review ? Date.now() : old.submitted, updated: Date.now(), by })
+    : { slug, title, date: m.date, description: m.description, cover: cover || hero || '', tags: m.tags, minutes: Math.max(1, Math.round(words / 220)), draft: true, ja: !!ja,
+        updated: Date.now(), series: m.series || undefined, author: me.id, by, review, reviewNote: review === 'pending' ? undefined : old && old.reviewNote, submitted: body.review ? Date.now() : old && old.submitted };
+  const next = all.filter((p) => p.slug !== slug).concat([entry]);
+  files.push({ path: 'blog/posts/index.json', content: JSON.stringify(next, null, 2) + '\n' });
+  await commitChanges(files.concat(deletes.map((p) => ({ path: p, delete: true }))), (body.review ? 'Send for review: ' : 'Save draft: ') + title + ' (by ' + me.name + ') via blog editor');
+  if (body.review) await ping('📝 **' + me.name + '** sent “' + title + '” for review' + (live ? ' (changes to a live post)' : '') + ': ' + SITE + '/blog/write#edit=' + slug);
+  return [200, null];
+}
+
 function okPath(p) { return typeof p === 'string' && ALLOWED.test(p) && !PROTECTED.includes(p); }
 
 module.exports = async function handler(req, res) {
@@ -128,15 +209,115 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  if (!(await requireAuth(req, res))) return;
+  const auth = await verifyUserToken(getBearerToken(req));
+  if (!auth.claims) { res.status(auth.status).json({ error: auth.error }); return; }
   let body = req.body || {};
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
+  const uid = auth.claims.sub;
 
   try {
+    // Accepting an invite: any signed-in account with a valid code becomes a writer.
+    if (req.method === 'POST' && action === 'join') {
+      const code = String(body.code || '');
+      if (auth.admin) { res.status(400).json({ error: 'You’re the site admin already.' }); return; }
+      if (!/^[A-Za-z0-9_-]{16,32}$/.test(code)) { res.status(400).json({ error: 'That invite link isn’t complete.' }); return; }
+      const name = clip(body.name, 40);
+      if (!name) { res.status(400).json({ error: 'Type the name readers should see.' }); return; }
+      const [got] = await redis([['GETDEL', INVITE(code)]]);
+      if (!got.result) { res.status(410).json({ error: 'This invite link has expired or was already used. Ask Ruytha for a new one.' }); return; }
+      const w = { name, avatar: httpsUrl(body.avatar, ['img.clerk.com', 'images.clerk.dev']) || undefined, link: httpsUrl(body.link) || undefined, added: Date.now() };
+      await redis([['HSET', WRITERS, uid, JSON.stringify(w)]]);
+      await ping('✍️ **' + name + '** joined the blog as a writer.');
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    const writer = auth.admin ? null : await writerOf(uid);
+    if (!auth.admin && !writer) { res.status(403).json({ error: 'This account can’t write on the blog yet. Ask Ruytha for an invite link.' }); return; }
+    const me = auth.admin ? { role: 'admin', id: uid, name: 'Ruytha', avatar: '/assets/img/avatar-96.jpg' } : Object.assign({ role: 'writer', id: uid }, writer);
+
+    if (req.method === 'GET' && action === 'me') { res.status(200).json({ role: me.role, name: me.name, avatar: me.avatar || '', link: me.link || '' }); return; }
+
     if (req.method === 'GET' && action === 'list') {
-      let posts = [];
-      try { posts = JSON.parse((await getFile('blog/posts/index.json')).content); } catch (e) { posts = []; }
+      let posts = await readIndex();
+      if (!auth.admin) posts = posts.filter((p) => p.author === uid);
       res.status(200).json({ posts });
+      return;
+    }
+
+    if (req.method === 'GET' && action === 'source') {
+      const slug = String(req.query.slug || '');
+      if (!/^[a-z0-9-]+$/.test(slug)) { res.status(400).json({ error: 'Bad post name' }); return; }
+      const entry = (await readIndex()).find((p) => p.slug === slug);
+      if (!auth.admin && (!entry || entry.author !== uid)) { res.status(403).json({ error: 'That post isn’t yours.' }); return; }
+      // Changes to a live post that are waiting for review sit in <slug>.next.md
+      const next = !!(entry && entry.pendingEdit && req.query.next !== '0'), stem = 'blog/posts/' + slug + (next ? '.next' : '');
+      const { content } = await getFile(stem + '.md');
+      let ja = '';
+      if (next ? entry.nextJa : req.query.ja) { try { ja = (await getFile(stem + '.ja.md')).content; } catch (e) { ja = ''; } }
+      res.status(200).json({ markdown: content, ja, next });
+      return;
+    }
+
+    if (req.method === 'POST' && action === 'image') {
+      const data = String(body.data || '');
+      if (!data || data.length > MAX_IMAGE || !/^[A-Za-z0-9+/=]+$/.test(data)) {
+        res.status(400).json({ error: 'That image is too big or unreadable. Try one under 3 MB.' });
+        return;
+      }
+      res.status(200).json({ sha: await createBlob(data) });
+      return;
+    }
+
+    if (!auth.admin) {
+      if (req.method === 'POST' && action === 'submit') {
+        const [code, error] = await submit(me, body);
+        res.status(code).json(error ? { error } : { ok: true });
+        return;
+      }
+      if (req.method === 'POST' && action === 'remove') {
+        const slug = String(body.slug || ''), all = await readIndex(), p = all.find((x) => x.slug === slug);
+        if (!p || p.author !== uid) { res.status(403).json({ error: 'That post isn’t yours.' }); return; }
+        if (!p.draft) { res.status(400).json({ error: 'This post is live. Ask Ruytha to take it down.' }); return; }
+        await commitChanges([{ path: 'blog/posts/index.json', content: JSON.stringify(all.filter((x) => x.slug !== slug), null, 2) + '\n' },
+          { path: 'blog/posts/' + slug + '.md', delete: true }].concat(p.ja ? [{ path: 'blog/posts/' + slug + '.ja.md', delete: true }] : []), 'Delete draft: ' + p.title + ' (by ' + me.name + ') via blog editor');
+        res.status(200).json({ ok: true });
+        return;
+      }
+      res.status(403).json({ error: 'Only Ruytha can do that.' });
+      return;
+    }
+
+    // ---------- admin only from here ----------
+    if (req.method === 'GET' && action === 'writers') {
+      const [h] = await redis([['HGETALL', WRITERS]]);
+      const flat = h.result || [], writers = [];
+      for (let i = 0; i < flat.length; i += 2) { try { writers.push(Object.assign({ id: flat[i] }, JSON.parse(flat[i + 1]))); } catch (e) {} }
+      res.status(200).json({ writers: writers.sort((a, b) => (a.added || 0) - (b.added || 0)) });
+      return;
+    }
+    if (req.method === 'POST' && action === 'invite') {
+      const code = crypto.randomBytes(15).toString('base64url');
+      await redis([['SET', INVITE(code), JSON.stringify({ at: Date.now() }), 'EX', 7 * 86400]]);
+      res.status(200).json({ url: SITE + '/blog/write?invite=' + code, days: 7 });
+      return;
+    }
+    if (req.method === 'POST' && action === 'writer') {
+      const id = String(body.id || '');
+      if (!/^user_[A-Za-z0-9]+$/.test(id)) { res.status(400).json({ error: 'Bad writer' }); return; }
+      if (body.remove) { await redis([['HDEL', WRITERS, id]]); res.status(200).json({ ok: true }); return; }
+      const w = await writerOf(id); if (!w) { res.status(404).json({ error: 'No such writer' }); return; }
+      if (body.name) w.name = clip(body.name, 40);
+      await redis([['HSET', WRITERS, id, JSON.stringify(w)]]);
+      res.status(200).json({ ok: true });
+      return;
+    }
+    if (req.method === 'POST' && action === 'sendback') {
+      const slug = String(body.slug || ''), all = await readIndex(), p = all.find((x) => x.slug === slug);
+      if (!p || !p.author) { res.status(404).json({ error: 'No writer post at that address.' }); return; }
+      p.review = 'changes'; p.reviewNote = clip(body.note, 500) || undefined; p.updated = Date.now();
+      await commitChanges([{ path: 'blog/posts/index.json', content: JSON.stringify(all, null, 2) + '\n' }], 'Send back for changes: ' + p.title + ' via blog editor');
+      res.status(200).json({ ok: true });
       return;
     }
 
@@ -184,27 +365,6 @@ module.exports = async function handler(req, res) {
       if (old.result) cmds.push(['DEL', SHARE(old.result)]);
       await redis(cmds);
       res.status(200).json({ ok: true });
-      return;
-    }
-
-    if (req.method === 'GET' && action === 'source') {
-      const slug = String(req.query.slug || '');
-      if (!/^[a-z0-9-]+$/.test(slug)) { res.status(400).json({ error: 'Bad post name' }); return; }
-      const { content } = await getFile('blog/posts/' + slug + '.md');
-      // The Japanese version, when the post has one, sits beside it as <slug>.ja.md
-      let ja = '';
-      if (req.query.ja) { try { ja = (await getFile('blog/posts/' + slug + '.ja.md')).content; } catch (e) { ja = ''; } }
-      res.status(200).json({ markdown: content, ja });
-      return;
-    }
-
-    if (req.method === 'POST' && action === 'image') {
-      const data = String(body.data || '');
-      if (!data || data.length > MAX_IMAGE || !/^[A-Za-z0-9+/=]+$/.test(data)) {
-        res.status(400).json({ error: 'That image is too big or unreadable. Try one under 3 MB.' });
-        return;
-      }
-      res.status(200).json({ sha: await createBlob(data) });
       return;
     }
 

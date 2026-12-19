@@ -316,3 +316,8 @@ a{color:var(--accent);text-underline-offset:3px}
 @media (max-width:560px){.dock-pill{font-size:14px;padding:0 12px 0 16px}.dock-menu{min-width:0;width:calc(100vw - 24px)}}
 @media (prefers-reduced-motion:reduce){.dock{animation:none}.dock-top .ring,.dock-pill svg,.dock-top .arrow{transition:none}}
 body:has(.dock:not([hidden])) .comments{padding-bottom:90px}
+
+/* ---------- writers ---------- */
+.byline .by-ini{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0b0f24;font-weight:800;font-size:17px}
+.byline b a{color:inherit;text-decoration:none}
+.byline b a:hover{text-decoration:underline}

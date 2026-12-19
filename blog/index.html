@@ -58,7 +58,7 @@
     var c = el('li', { class: 'pcard' + (p.cover ? '' : ' nocover') + (p.pinnedTop ? ' pinned' : '') }, [el('a', { href: '/blog/' + p.slug }, [
       el('div', { class: 'txt' }, [
         p.pinnedTop ? el('span', { class: 'pin', text: '📌 Pinned' }) : null,
-        el('span', { class: 'when', text: when(p) }),
+        el('span', { class: 'when', text: when(p) + (p.by ? ' · by ' + p.by.name : '') }),
         el('h2', { text: p.title }),
         p.description ? el('p', { text: p.description }) : null,
         el('div', { class: 'ptags' }, (p.series ? [el('span', { class: 'ser', text: 'Series: ' + p.series })] : [])
@@ -68,7 +68,7 @@
       p.cover ? el('div', { class: 'cover' }, [el('img', { src: p.cover, alt: '', loading: 'lazy', decoding: 'async' })]) : null
     ])]);
     var tags = c.querySelector('.ptags'); if (!tags.children.length) tags.remove();
-    c.dataset.find = [p.title, p.description, p.series, (p.tags || []).join(' ')].join(' ').toLowerCase();
+    c.dataset.find = [p.title, p.description, p.series, (p.tags || []).join(' '), p.by ? p.by.name : ''].join(' ').toLowerCase();
     return c;
   }
   function year(p){ return p.date.slice(0, 4); }

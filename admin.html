@@ -501,6 +501,7 @@
   .seg button[aria-pressed="true"]{background:#262626;color:var(--text);}
   .health .ok .dot,.health .bad .dot{box-shadow:none;}
   .pill{border-radius:999px;font-weight:500;background:#1a1a1a;}
+  .pill.warn{background:rgba(245,166,35,.14);color:#f5a623;}
   .pill.live{background:rgba(62,207,142,.12);color:var(--success);}
   .pill.views{background:rgba(82,168,255,.12);color:#52a8ff;}
   .posts-admin li{background:#0a0a0a;border-radius:12px;padding:14px 16px;}
@@ -681,6 +682,13 @@
         </div>
         <div id="blogError"></div>
         <ul class="posts-admin" id="blogPosts"><li class="empty-mini">Loading posts…</li></ul>
+        <div class="settings-card" id="writersCard">
+          <h3>Writers</h3>
+          <p>People you invite can write posts in the blog editor. They only see their own posts, and nothing goes live until you open it and publish it. Their name and picture show on their posts.</p>
+          <div class="action-row" style="margin:0 0 12px"><button class="btn" type="button" id="inviteBtn">Make an invite link</button></div>
+          <div class="field" id="inviteBox" hidden><label for="inviteUrl">Send this link to one person. It works once, for 7 days.</label><div style="display:flex;gap:8px"><input type="text" id="inviteUrl" readonly><button class="btn secondary" type="button" id="inviteCopy">Copy</button></div></div>
+          <ul class="posts-admin" id="writerList"><li class="empty-mini">Loading writers…</li></ul>
+        </div>
       </div>
 
       <!-- PUBLISHING -->
@@ -1249,6 +1257,9 @@
       blogPosts = (await apiGet('/api/blog?action=list')).posts || [];
       blogPosts.sort((a, b) => String(b.date).localeCompare(String(a.date)));
       $id('navPosts').textContent = blogPosts.length || '';
+      const waiting = blogPosts.filter(p => p.review === 'pending').length;
+      if(waiting) $id('navPosts').textContent = blogPosts.length + ' · ' + waiting + ' to review';
+      loadWriters();
       $id('ovPosts').innerHTML = blogPosts.length ? blogPosts.slice(0, 3).map(p => '<li><b>' + escapeHtml(p.title) + '</b> <small>' + escapeHtml(p.date) + (p.draft ? ' · draft' : '') + '</small></li>').join('') : '<li class="empty-mini">No posts yet.</li>';
       renderPosts();
     } catch(e) {
@@ -1263,6 +1274,8 @@
     ul.innerHTML = blogPosts.map(p => '<li><div class="t"><b>' + escapeHtml(p.title) + '</b><span>' + escapeHtml(p.date) + ' · /blog/' + escapeHtml(p.slug) + ((p.tags || []).length ? ' · ' + p.tags.map(t => '#' + escapeHtml(t)).join(' ') : '') + '</span></div>' +
       (p.draft ? '' : '<span class="pill views" data-views="' + escapeHtml(p.slug) + '" title="Views in the last 30 days">… views</span>') +
       '<span class="pill' + (p.scheduled || p.draft ? '' : ' live') + '">' + (p.scheduled ? 'Scheduled · ' + escapeHtml(p.scheduled.replace('T', ' ')) : p.draft ? 'Draft' : 'Live') + '</span>' +
+      (p.review === 'pending' ? '<span class="pill warn">' + (p.pendingEdit ? 'Changes need review' : 'Needs review') + '</span>' : p.review === 'changes' ? '<span class="pill">Sent back</span>' : '') +
+      (p.by ? '<span class="pill">by ' + escapeHtml(p.by.name) + '</span>' : '') +
       (p.ja ? '<span class="pill">日本語</span>' : '') + (p.pinned ? '<span class="pill">📌 Pinned</span>' : '') + (p.series ? '<span class="pill">Series: ' + escapeHtml(p.series) + '</span>' : '') +
       (p.draft ? '' : '<button class="btn secondary small" data-traffic="' + escapeHtml(p.slug) + '">Traffic</button>') +
       (p.draft ? '' : '<a class="btn secondary small" href="/blog/' + escapeHtml(p.slug) + '" target="_blank" rel="noopener">View</a>') +
@@ -1273,6 +1286,43 @@
       ul.querySelectorAll('[data-views]').forEach(el => { el.textContent = fmt(by['/blog/' + el.dataset.views] || 0) + ' views'; });
     }).catch(() => ul.querySelectorAll('[data-views]').forEach(el => el.remove()));
   }
+  // Writers: invite links and the list of people who can write
+  async function loadWriters(){
+    const ul = $id('writerList');
+    try {
+      const { writers } = await apiGet('/api/blog?action=writers');
+      ul.innerHTML = writers.length ? writers.map(w => {
+        const n = blogPosts.filter(p => p.author === w.id).length;
+        return '<li><div class="t"><b>' + escapeHtml(w.name) + '</b><span>Joined ' + (w.added ? escapeHtml(new Date(w.added).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'})) : '') + ' · ' + n + ' post' + (n === 1 ? '' : 's') + (w.link ? ' · ' + escapeHtml(w.link) : '') + '</span></div>' +
+          '<button class="btn secondary small" data-wrename="' + escapeHtml(w.id) + '" data-name="' + escapeHtml(w.name) + '">Rename</button>' +
+          '<button class="btn danger small" data-wremove="' + escapeHtml(w.id) + '" data-name="' + escapeHtml(w.name) + '">Remove</button></li>';
+      }).join('') : '<li class="empty-mini">No writers yet. Make an invite link and send it to someone.</li>';
+    } catch(e) { ul.innerHTML = '<li class="empty-mini">Couldn’t load writers: ' + escapeHtml(e.message) + '</li>'; }
+  }
+  $id('inviteBtn').addEventListener('click', async () => {
+    try {
+      const { url } = await apiSend('/api/blog?action=invite', 'POST', {});
+      $id('inviteUrl').value = url; $id('inviteBox').hidden = false; $id('inviteUrl').select();
+    } catch(e) { alert(e.message); }
+  });
+  $id('inviteCopy').addEventListener('click', () => {
+    const v = $id('inviteUrl').value, b = $id('inviteCopy');
+    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1400); }, () => { $id('inviteUrl').select(); document.execCommand('copy'); });
+  });
+  $id('writerList').addEventListener('click', async (e) => {
+    const r = e.target.closest('[data-wremove]'), n = e.target.closest('[data-wrename]');
+    try {
+      if(r){
+        if(!confirm('Remove ' + r.dataset.name + ' as a writer? They can’t sign in to the editor any more. Their posts stay on the blog.')) return;
+        await apiSend('/api/blog?action=writer', 'POST', {id: r.dataset.wremove, remove: true});
+      } else if(n){
+        const name = prompt('Name shown on their new posts:', n.dataset.name);
+        if(!name || !name.trim()) return;
+        await apiSend('/api/blog?action=writer', 'POST', {id: n.dataset.wrename, name: name.trim()});
+      } else return;
+      loadWriters();
+    } catch(err) { alert(err.message); }
+  });
   // One post's views per day (English and Japanese pages together), opened under its row.
   $id('blogPosts').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-traffic]'); if(!b) return;

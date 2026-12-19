@@ -51,6 +51,16 @@
   .sched label{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
   .sched .in{width:auto}
   .restore{border-color:rgba(255,200,120,.4)}
+  .review{border-color:rgba(156,199,242,.45)}
+  .review .who{display:flex;align-items:center;gap:10px;flex:1;min-width:220px;font-size:14px;line-height:1.4}
+  .review .who img,.review .who .ini{width:32px;height:32px;border-radius:50%;flex:none;object-fit:cover}
+  .review .who .ini,.plist .ini{display:grid;place-items:center;background:var(--surface-2);font-weight:800;color:var(--muted)}
+  .review .note{display:block;color:var(--muted);font-size:13px;white-space:pre-wrap}
+  .tag.review-p{background:rgba(255,200,120,.16);color:#ffd9a0;border-color:rgba(255,200,120,.35)}
+  .tag.review-c{background:rgba(255,140,170,.14);color:#ffb3c8;border-color:rgba(255,140,170,.35)}
+  .join{display:grid;gap:12px;max-width:420px;margin-top:6px}
+  .join label{display:grid;gap:6px;font-size:14px;color:var(--muted)}
+  html.writer #shareBtn,html.writer #schedBtn,html.writer #schedBox,html.writer .f.check,html.writer .f.song,html.writer .bar nav a[href="/admin"]{display:none !important}
   .hint{color:var(--muted);font-size:13px}
   .langsw{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px}
   .langsw button{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:5px 12px;font:600 13px var(--font);cursor:pointer}
@@ -129,9 +139,14 @@
   </header>
 
   <section id="lock" class="panel">
-    <h1>Sign in to write</h1>
-    <p>Use your site admin account.</p>
+    <h1 id="lockTitle">Sign in to write</h1>
+    <p id="lockText">Use your site admin account, or the account you joined the blog with.</p>
     <div id="signIn"></div>
+    <form class="join" id="joinBox" hidden>
+      <label>Your name, as readers will see it<input class="in" id="joinName" maxlength="40" required autocomplete="nickname"></label>
+      <label>A link to you (optional)<input class="in" id="joinLink" type="url" maxlength="300" placeholder="https://…"></label>
+      <button class="btn primary" type="submit" id="joinGo">Join the blog</button>
+    </form>
     <p class="err" id="lockErr" hidden></p>
   </section>
 
@@ -169,6 +184,10 @@
       <button class="btn" type="button" id="shareClose">Close</button>
       <span class="hint" id="shareHint">Anyone with the link can read this version for 30 days. It isn't listed anywhere or shown to search engines. After more edits, press “Share draft…” again to update it.</span>
     </div>
+    <div class="sched review" id="reviewBar" hidden>
+      <div class="who" id="reviewWho"></div>
+      <button class="btn" type="button" id="sendBackBtn" hidden>Send back for changes…</button>
+    </div>
     <div class="restore" id="restoreBar" hidden>
       <span id="restoreText">You have unsaved changes from earlier.</span>
       <button class="btn primary" type="button" id="restoreGo">Restore them</button>
@@ -188,7 +207,7 @@
       <label class="f"><span>Cover image</span><select class="in" id="cover"></select></label>
       <label class="f desc"><span>Tags (separate with commas, e.g. rant, music, blender)</span><input class="in" id="tags" maxlength="120" autocomplete="off" spellcheck="false"></label>
       <label class="f"><span>Series (links multi-part posts)</span><input class="in" id="series" maxlength="60" autocomplete="off" list="seriesList" placeholder="e.g. Blender diary"><datalist id="seriesList"></datalist></label>
-      <label class="f"><span>Listening to while writing</span><select class="in" id="song"><option value="">Nothing</option></select></label>
+      <label class="f song"><span>Listening to while writing</span><select class="in" id="song"><option value="">Nothing</option></select></label>
       <label class="f check"><input type="checkbox" id="pinned"><span>Pin to the top of the blog</span></label>
       <div class="f hero-f"><span>Hero image (a big picture across the top of the post)</span>
         <div class="hero-pick">
@@ -249,6 +268,8 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   var $ = function(id){ return document.getElementById(id); };
   var md = $('md');
   var clerk = null, posts = [], cur = null, dirty = false;
+  var role = 'admin', me = null, safe = false;   // writers' posts are rendered in safe mode
+  var invite = new URLSearchParams(location.search).get('invite') || '';
   var pending = {};                            // image path -> { sha, url } uploaded this session, not yet committed
 
   function el(tag, attrs, kids){
@@ -324,9 +345,15 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     lines = lines.slice(0, 4);
     g.fillStyle = '#ffffff';
     lines.forEach(function(l, n){ g.fillText(l, 80, 200 + size * 0.9 + n * size * 1.12); });
-    var av = await loadImg('/assets/img/avatar-96.jpg');
+    // A writer's picture is on another site and can't be drawn into the image, so they get their initial.
+    var av = m.by ? null : await loadImg('/assets/img/avatar-96.jpg');
     if (av) { g.save(); g.beginPath(); g.arc(116, 528, 36, 0, 7); g.clip(); g.drawImage(av, 80, 492, 72, 72); g.restore(); }
-    g.fillStyle = '#ffffff'; g.font = '700 30px ' + F; g.fillText('Ruytha', 172, 522);
+    else if (m.by) {
+      var ig = g.createLinearGradient(80, 492, 152, 564); ig.addColorStop(0, '#ffb3d9'); ig.addColorStop(1, '#9cc7f2');
+      g.fillStyle = ig; g.beginPath(); g.arc(116, 528, 36, 0, 7); g.fill();
+      g.fillStyle = '#0b0f24'; g.font = '800 34px ' + F; g.textAlign = 'center'; g.fillText(m.by.name.charAt(0).toUpperCase(), 116, 540); g.textAlign = 'left';
+    }
+    g.fillStyle = '#ffffff'; g.font = '700 30px ' + F; g.fillText(m.by ? m.by.name : 'Ruytha', 172, 522);
     g.fillStyle = 'rgba(255,255,255,.62)'; g.font = '500 24px ' + F; g.fillText(niceDate(m.date) + '  ·  ruytha.dev/blog', 172, 558);
     var grd = g.createLinearGradient(0, 0, 1200, 0); grd.addColorStop(0, '#f5a9c8'); grd.addColorStop(1, '#9cc7f2'); g.fillStyle = grd; g.fillRect(0, 622, 1200, 8);
     return new Promise(function(ok, fail){ c.toBlob(function(b){ b ? ok(b) : fail(new Error('Couldn’t make the share image.')); }, 'image/jpeg', 0.9); });
@@ -396,12 +423,28 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
         return '<sup class="fn-ref"><a href="#fn-' + safe + '"' + (first ? ' id="fnref-' + safe + '"' : '') + '>' + (n + 1) + '</a></sup>';
       });
     }).join('\n');
-    return { text: body, notes: order.map(function(id, n){ return { id: slugify(id) || String(n + 1), html: marked.parseInline(defs[id]) }; }) };
+    return { text: body, notes: order.map(function(id, n){ return { id: slugify(id) || String(n + 1), html: clean(marked.parseInline(defs[id])) }; }) };
+  }
+  // Posts by writers can't carry anything that runs code: it's parsed in an inert document first,
+  // and only plain formatting, links and pictures come through.
+  var DROP = 'script,style,iframe,frame,frameset,object,embed,link,meta,base,form,input,button,textarea,select,option,svg,math,template,noscript,audio,video,source,track,portal';
+  function clean(html){
+    if (!safe) return html;
+    var d = new DOMParser().parseFromString('<!doctype html><body>' + html, 'text/html');
+    d.body.querySelectorAll(DROP).forEach(function(n){ n.remove(); });
+    d.body.querySelectorAll('*').forEach(function(n){
+      Array.prototype.slice.call(n.attributes).forEach(function(a){
+        var k = a.name.toLowerCase();
+        if (/^on/.test(k) || k === 'style' || k === 'srcdoc' || k === 'formaction' || k === 'xlink:href') { n.removeAttribute(a.name); return; }
+        if ((k === 'href' || k === 'src' || k === 'action' || k === 'poster' || k === 'srcset') && !/^(https?:|mailto:|\/(?!\/)|#|\.?\.?\/)/i.test(a.value.trim())) n.removeAttribute(a.name);
+      });
+    });
+    return d.body.innerHTML;
   }
   function render(text, forPreview, lang){
     var JA = lang === 'ja', fn = footnotes(text);
     var box = document.createElement('div');
-    box.innerHTML = marked.parse(fn.text, { gfm: true, breaks: false });
+    box.innerHTML = clean(marked.parse(fn.text, { gfm: true, breaks: false }));
     // Chapters: each "# Title" line starts one. Everything up to the next "# " belongs to it.
     var starts = Array.prototype.filter.call(box.children, function(n){ return n.nodeName === 'H1'; });
     starts.forEach(function(h, i){
@@ -474,7 +517,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     var upd = m.edited && m.edited > m.date ? (JA ? new Date(m.edited + 'T12:00:00Z').toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }) : niceDate(m.edited)) : '';
     var ld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: m.title, description: m.description || undefined, datePublished: m.date, dateModified: m.edited || m.date,
       inLanguage: JA ? 'ja' : 'en', url: url, mainEntityOfPage: url, image: img ? [img] : undefined, keywords: (m.tags || []).join(', ') || undefined,
-      author: { '@type': 'Person', name: 'Ruytha', url: SITE }, publisher: { '@type': 'Person', name: 'Ruytha', url: SITE } };
+      author: m.by ? { '@type': 'Person', name: m.by.name, url: m.by.link || undefined } : { '@type': 'Person', name: 'Ruytha', url: SITE }, publisher: { '@type': 'Person', name: 'Ruytha', url: SITE } };
     var song = m.song && m.song.track ? '<a class="song" href="/fm/#/track/' + encodeURIComponent(m.song.artist) + '/' + encodeURIComponent(m.song.track) + '">' +
       (m.song.image ? '<img src="' + esc(m.song.image) + '" alt="" width="40" height="40" loading="lazy">' : '<span class="song-ph" aria-hidden="true">♪</span>') +
       '<span><small>' + (JA ? '書きながら聴いていた曲' : 'Listening to while writing') + '</small><b>' + esc(m.song.track) + '</b> · ' + esc(m.song.artist) + '</span></a>\n' : '';
@@ -503,7 +546,8 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       ((m.tags || []).length ? '<ul class="tags">' + m.tags.map(function(t){ return '<li><a href="/blog?tag=' + encodeURIComponent(t) + '">' + esc(t) + '</a></li>'; }).join('') + '</ul>\n' : '') +
       '<h1>' + esc(m.title) + '</h1>\n' +
       (m.description ? '<p class="sub">' + esc(m.description) + '</p>\n' : '') +
-      '<div class="byline"><img src="/assets/img/avatar-96.jpg" alt="" width="40" height="40"><span><b>Ruytha</b><small><time datetime="' + esc(m.date) + '">' + esc(when) + '</time> · ' + (JA ? mins + '分で読めます' : mins + ' min read') + (upd ? ' · ' + (JA ? '更新 ' : 'Updated ') + '<time datetime="' + esc(m.edited) + '">' + esc(upd) + '</time>' : '') + '</small></span></div>\n' + song + swap +
+      '<div class="byline">' + (m.by ? (m.by.avatar ? '<img src="' + esc(m.by.avatar) + '" alt="" width="40" height="40" referrerpolicy="no-referrer">' : '<span class="by-ini" aria-hidden="true">' + esc(m.by.name.charAt(0).toUpperCase()) + '</span>') : '<img src="/assets/img/avatar-96.jpg" alt="" width="40" height="40">') +
+      '<span><b>' + (m.by ? (m.by.link ? '<a href="' + esc(m.by.link) + '" rel="noopener">' + esc(m.by.name) + '</a>' : esc(m.by.name)) : 'Ruytha') + '</b><small><time datetime="' + esc(m.date) + '">' + esc(when) + '</time> · ' + (JA ? mins + '分で読めます' : mins + ' min read') + (upd ? ' · ' + (JA ? '更新 ' : 'Updated ') + '<time datetime="' + esc(m.edited) + '">' + esc(upd) + '</time>' : '') + '</small></span></div>\n' + song + swap +
       '<div class="prose">\n' + html + '\n</div>\n</article>\n' +
       '</main>\n' +
       '<footer class="foot"><a href="/blog">← All posts</a><a href="/blog/rss.xml">RSS feed</a><a href="/">ruytha.dev</a></footer>\n</div>\n<script src="/blog/post.js?v=3" defer><\/script>\n<script src="/assets/hit.js" defer><\/script>\n</body>\n</html>\n';
@@ -524,13 +568,16 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     var list = $('plist'); list.replaceChildren();
     $('noPosts').hidden = posts.length > 0;
     posts.slice().sort(function(a, b){ return b.date.localeCompare(a.date); }).forEach(function(p){
+      var rev = p.review === 'pending' ? el('span', { class: 'tag review-p', text: p.pendingEdit ? (role === 'admin' ? 'Changes need review' : 'Changes waiting for review') : (role === 'admin' ? 'Needs review' : 'Waiting for review') })
+        : p.review === 'changes' ? el('span', { class: 'tag review-c', text: 'Changes asked' }) : null;
       list.appendChild(el('li', {}, [
-        el('div', { class: 't' }, [el('b', { text: p.title }), el('span', { text: niceDate(p.date) + ' · /blog/' + p.slug })]),
+        el('div', { class: 't' }, [el('b', { text: p.title }), el('span', { text: niceDate(p.date) + ' · /blog/' + p.slug + (role === 'admin' && p.by ? ' · by ' + p.by.name : '') })]),
         el('span', { class: 'tag' + (p.scheduled ? ' sched' : p.draft ? '' : ' live'), text: p.scheduled ? 'Scheduled · ' + p.scheduled.replace('T', ' ') : p.draft ? 'Draft' : 'Live' }),
+        rev,
         p.ja ? el('span', { class: 'tag', text: '日本語' }) : null,
         p.draft ? null : el('a', { class: 'btn', href: '/blog/' + p.slug, target: '_blank', rel: 'noopener', text: 'View' }),
         el('button', { class: 'btn', type: 'button', text: 'Edit', onclick: function(){ openPost(p); } }),
-        el('button', { class: 'btn danger', type: 'button', text: 'Delete', onclick: function(){ removePost(p); } })
+        role === 'admin' || p.draft ? el('button', { class: 'btn danger', type: 'button', text: 'Delete', onclick: function(){ removePost(p); } }) : null
       ]));
     });
   }
@@ -563,11 +610,39 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     $('slug').disabled = !m.isNew;           // a published address never changes, so links keep working
     md.value = text || '';
     $('viewLink').hidden = !!(m.isNew || m.draft); $('viewLink').href = '/blog/' + (m.slug || '');
-    $('publishBtn').textContent = m.isNew || m.draft ? 'Publish' : 'Update post';
+    safe = role === 'writer' || !!m.author;
+    $('publishBtn').textContent = role === 'writer' ? (m.isNew || m.draft ? 'Send for review' : 'Send changes for review') : m.isNew || m.draft ? 'Publish' : 'Update post';
+    showReview(m);
     dirty = false; status(m.scheduled ? 'Scheduled for ' + m.scheduled.replace('T', ' ') + ' (Sydney time)' : m.isNew ? 'New post' : m.draft ? 'Draft' : 'Live'); refreshCover(); showHero(); preview(); show('editView');
     $('schedBox').hidden = true; $('unschedBtn').hidden = !m.scheduled; $('schedAt').value = m.scheduled || '';
     offerRestore(m);
   }
+  function showReview(m){
+    var bar = $('reviewBar'), who = $('reviewWho'), by = m.by || (role === 'writer' ? me : null), lines = [];
+    if (role === 'admin' && m.author) {
+      lines.push('Written by ' + (by ? by.name : 'a writer') + (m.review === 'pending' && m.submitted ? '. Sent for review ' + niceDate(new Date(m.submitted).toISOString().slice(0, 10)) : m.review === 'changes' ? '. You sent it back for changes' : '. Not sent for review yet') + '.');
+      if (m.pendingEdit) lines.push('These are their changes to the live post. Pressing “Update post” replaces the live version; until then readers see the old one.');
+      lines.push('Anything in it that could run code has been removed. Read it through before you publish.');
+    } else if (role === 'writer') {
+      if (m.review === 'pending') lines.push('Waiting for Ruytha’s review. You can keep editing; send it again when you change something.');
+      else if (m.review === 'changes') lines.push('Ruytha asked for changes' + (m.reviewNote ? ':' : '.'));
+      else if (m.pendingEdit) lines.push('You have changes to this live post that you haven’t sent for review yet.');
+      else lines.push(m.isNew || m.draft ? 'Only you and Ruytha can see this. Press “Send for review” when it’s ready, and Ruytha publishes it.' : 'This post is live. Your changes go to Ruytha for review first; readers keep seeing the live version until then.');
+    }
+    bar.hidden = !lines.length;
+    if (!lines.length) return;
+    var face = by && by.avatar ? el('img', { src: by.avatar, alt: '', referrerpolicy: 'no-referrer' }) : el('span', { class: 'ini', text: ((by && by.name) || '?').charAt(0).toUpperCase() });
+    var txt = el('span', {}, lines.map(function(t, i){ return i ? el('span', { class: 'note', text: t }) : el('b', { text: t }); }));
+    if (m.review === 'changes' && m.reviewNote) txt.appendChild(el('span', { class: 'note', text: '“' + m.reviewNote + '”' }));
+    who.replaceChildren(face, txt);
+    $('sendBackBtn').hidden = !(role === 'admin' && m.author && m.review === 'pending');
+  }
+  $('sendBackBtn').addEventListener('click', async function(){
+    var note = prompt('What should they change? They’ll see this note in the editor.');
+    if (note === null) return;
+    try { await api('POST', 'sendback', { slug: cur.slug, note: note }); cur.review = 'changes'; cur.reviewNote = note; showReview(cur); status('Sent back. They’ll see your note when they open the post.'); }
+    catch (e) { status(e.message); }
+  });
   function newPost(){ pending = {}; fill({ isNew: true, draft: true, title: '', slug: '', date: today(), description: '', cover: '', hero: '', tags: [] }, ''); $('title').focus(); }
   async function openPost(p){
     pending = {}; status('Loading…');
@@ -575,7 +650,8 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       var src = await api('GET', 'source', null, '&slug=' + p.slug + (p.ja ? '&ja=1' : ''));
       var f = fromFile(src.markdown), j = src.ja ? fromFile(src.ja) : null;
       fill({ isNew: false, draft: !!p.draft, slug: p.slug, title: f.meta.title || p.title, date: f.meta.date || p.date, description: f.meta.description || '', cover: f.meta.cover || '', hero: f.meta.hero || '', tags: tagList(f.meta.tags || p.tags), hadJa: !!j, scheduled: p.scheduled || '', updated: p.updated || 0,
-          series: f.meta.series || p.series || '', edited: f.meta.edited || p.edited || '', song: f.meta.song || null, pinned: !!p.pinned, og: !!p.og },
+          series: f.meta.series || p.series || '', edited: f.meta.edited || p.edited || '', song: f.meta.song || null, pinned: !!p.pinned, og: !!p.og,
+          author: p.author || '', by: p.by || null, review: p.review || '', reviewNote: p.reviewNote || '', submitted: p.submitted || 0, pendingEdit: !!(p.pendingEdit && src.next), nextJa: !!p.nextJa },
         f.body, j ? { title: j.meta.title || '', description: j.meta.description || '', text: j.body } : null);
     } catch (e) { alert(e.message); }
   }
@@ -831,7 +907,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   // ---------- save / publish / delete ----------
   function publicList(all){
     return all.filter(function(p){ return !p.draft; }).sort(function(a, b){ return b.date.localeCompare(a.date); })
-      .map(function(p){ return { slug: p.slug, title: p.title, date: p.date, description: p.description, cover: p.cover, tags: p.tags || [], minutes: p.minutes, ja: !!p.ja, edited: p.edited || undefined, pinned: p.pinned || undefined, series: p.series || undefined }; });
+      .map(function(p){ return { slug: p.slug, title: p.title, date: p.date, description: p.description, cover: p.cover, tags: p.tags || [], minutes: p.minutes, ja: !!p.ja, edited: p.edited || undefined, pinned: p.pinned || undefined, series: p.series || undefined, by: p.by || undefined }; });
   }
   // publish: true = live now, false = draft. at: 'YYYY-MM-DDTHH:MM' = saved as a draft and published by the schedule then.
   async function save(publish, at){
@@ -843,10 +919,12 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       series: $('series').value.trim().slice(0, 60), song: pickedSong(), edited: cur.edited || ''
     };
     var pin = $('pinned').checked;
+    if (cur.by) m.by = cur.by;
     if (hasJa && !(ja.title || '').trim()) { alert('Give the Japanese version a title too (or empty its text to publish in English only).'); switchLang('ja'); $('title').focus(); return; }
     if (!m.title) { alert('Give the post a title first.'); switchLang('en'); $('title').focus(); return; }
     if (!m.slug || RESERVED.indexOf(m.slug) > -1 || /-ja$/.test(m.slug)) { alert('Pick a different address for this post' + (/-ja$/.test(m.slug) ? ' (addresses can’t end in “-ja”: that’s where Japanese versions live).' : '.')); $('slug').focus(); return; }
     var text = en.text || '';
+    if (role === 'writer') return writerSave(publish, m, text, hasJa ? ja : null);
     var mj = hasJa ? Object.assign({}, m, { title: ja.title.trim(), description: (ja.description || '').trim() }) : null;
     var wasLive = !cur.isNew && !cur.draft;
     if (publish && wasLive && !at) m.edited = today();   // shows "Updated <date>" on the post
@@ -868,7 +946,10 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
         status(at ? 'Scheduling…' : 'Publishing…');
       }
       var entry = { slug: m.slug, title: m.title, date: m.date, description: m.description, cover: cover, tags: m.tags, minutes: minutes(text), draft: m.draft, ja: hasJa, updated: Date.now(),
-        series: m.series || undefined, edited: m.edited || undefined, pinned: pin || undefined, og: m.og || undefined };
+        series: m.series || undefined, edited: m.edited || undefined, pinned: pin || undefined, og: m.og || undefined,
+        author: cur.author || undefined, by: cur.by || undefined };
+      // Not published yet: a writer's post keeps its place in the review queue.
+      if (!publish && cur.author) { entry.review = cur.review || undefined; entry.reviewNote = cur.reviewNote || undefined; entry.submitted = cur.submitted || undefined; }
       if (at) entry.scheduled = at;
       all = all.filter(function(p){ return p.slug !== m.slug; }).map(function(p){ return pin && p.pinned ? Object.assign({}, p, { pinned: undefined }) : p; }).concat([entry]);
 
@@ -892,6 +973,8 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       var uploads = used.concat(m.hero && used.indexOf(m.hero) < 0 ? [m.hero] : []).filter(function(v, i, a){ return a.indexOf(v) === i; });
       uploads.forEach(function(src){ if (pending[src]) files.push({ path: src.slice(1), sha: pending[src].sha }); });
       var deletes = !publish && wasLive ? ['blog/' + m.slug + '.html'].concat(cur.hadJa ? ['blog/' + m.slug + '-ja.html'] : []) : [];
+      if (cur.pendingEdit) deletes.push('blog/posts/' + m.slug + '.next.md');      // a writer's waiting changes are now the post
+      if (cur.pendingEdit && cur.nextJa) deletes.push('blog/posts/' + m.slug + '.next.ja.md');
       if (cur.hadJa && !hasJa) { deletes.push('blog/posts/' + m.slug + '.ja.md'); if (publish && wasLive) deletes.push('blog/' + m.slug + '-ja.html'); }
 
       // A schedule keeps the finished pages in Redis; a post that's published or drafted again drops any schedule it had.
@@ -901,12 +984,31 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       uploads.forEach(function(src){ delete pending[src]; });
       posts = all;
       clearAutosave();
-      fill(Object.assign({ isNew: false, hadJa: hasJa, scheduled: at || '', updated: Date.now(), pinned: pin }, m), text, hasJa ? { title: mj.title, description: mj.description, text: ja.text } : null);
+      fill(Object.assign({ isNew: false, hadJa: hasJa, scheduled: at || '', updated: Date.now(), pinned: pin, author: cur.author, by: cur.by }, publish ? {} : { review: cur.review, reviewNote: cur.reviewNote, submitted: cur.submitted }, m), text, hasJa ? { title: mj.title, description: mj.description, text: ja.text } : null);
       status(at ? 'Scheduled for ' + at.replace('T', ' ') + ' (Sydney time). It goes live within the hour after.' : publish ? 'Published. Live at /blog/' + m.slug + ' in about a minute.' : 'Draft saved. Only you can see it here.');
       tellAdmin();
     } catch (e) {
       status(e.message);
     } finally { $('publishBtn').disabled = $('draftBtn').disabled = $('schedGo').disabled = false; }
+  }
+  // A writer's post goes to the server, which writes their files (never pages or lists) and queues it for review.
+  async function writerSave(review, m, text, ja){
+    var used = images(text).concat(ja ? images(ja.text) : []);
+    var uploads = used.concat(m.hero && used.indexOf(m.hero) < 0 ? [m.hero] : []).filter(function(v, i, a){ return a.indexOf(v) === i && pending[v]; });
+    $('publishBtn').disabled = $('draftBtn').disabled = true;
+    status(review ? 'Sending to Ruytha…' : 'Saving draft…');
+    try {
+      await api('POST', 'submit', { slug: m.slug, isNew: !!cur.isNew, review: !!review, title: m.title, description: m.description, tags: m.tags, series: m.series,
+        cover: m.cover, hero: m.hero, markdown: text, ja: ja ? { title: ja.title, description: ja.description, markdown: ja.text } : null,
+        images: uploads.map(function(src){ return { path: src.slice(1), sha: pending[src].sha }; }) });
+      uploads.forEach(function(src){ delete pending[src]; });
+      posts = (await api('GET', 'list')).posts || [];
+      var p = posts.filter(function(x){ return x.slug === m.slug; })[0] || {};
+      clearAutosave();
+      fill(Object.assign({}, m, { isNew: false, draft: p.draft !== false, review: p.review || '', reviewNote: p.reviewNote || '', submitted: p.submitted || 0, pendingEdit: !!p.pendingEdit, by: me, hadJa: !!ja }), text, ja);
+      status(review ? 'Sent. Ruytha will look at it and publish it, or send it back with a note.' : 'Draft saved. Only you and Ruytha can see it.');
+    } catch (e) { status(e.message); }
+    finally { $('publishBtn').disabled = $('draftBtn').disabled = false; }
   }
   // ---------- private draft links ----------
   // The page as it would look, kept on the server for 30 days at /blog/draft/<random>.
@@ -916,7 +1018,7 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
     if (!slug || !(t.title || '').trim()) { alert('Give the post a title first.'); return; }
     var unsaved = images(t.text || '').concat(cur.hero ? [cur.hero] : []).some(function(src){ return pending[src]; });
     if (unsaved && !confirm('Some new pictures aren’t saved yet, so they won’t show on the shared page. Save a draft first to include them. Share anyway?')) return;
-    var m = { slug: slug, title: t.title.trim(), date: $('date').value || today(), description: (t.description || '').trim(), cover: '', hero: cur.hero || '', tags: tagList($('tags').value), song: pickedSong() };
+    var m = { slug: slug, title: t.title.trim(), date: $('date').value || today(), description: (t.description || '').trim(), cover: '', hero: cur.hero || '', tags: tagList($('tags').value), song: pickedSong(), by: cur.by || undefined };
     var b = this; b.disabled = true; status('Making a private link…');
     try {
       var out = await api('POST', 'share', { slug: slug, html: page(m, render(t.text || '', false, lang), t.text || '', lang, false) });
@@ -960,6 +1062,10 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
 
   async function removePost(p){
     if (!confirm('Delete “' + p.title + '”? It comes off the blog and can’t be undone here.')) return;
+    if (role === 'writer') {
+      try { await api('POST', 'remove', { slug: p.slug }); posts = posts.filter(function(x){ return x.slug !== p.slug; }); renderList(); } catch (e) { alert(e.message); }
+      return;
+    }
     try {
       var all = ((await api('GET', 'list')).posts || []).filter(function(x){ return x.slug !== p.slug; });
       var deletes = ['blog/posts/' + p.slug + '.md'].concat(p.draft ? [] : ['blog/' + p.slug + '.html'])
@@ -999,11 +1105,39 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
       document.head.appendChild(s);
     });
   }
+  // Admin or writer? A new writer with an invite link joins first.
   async function checkAdmin(){
     var token = await clerk.session.getToken();
-    var res = await fetch('/api/auth', { headers: { authorization: 'Bearer ' + token } });
-    if (!res.ok) { var d = await res.json().catch(function(){ return {}; }); throw new Error(d.error || 'This account can’t write posts.'); }
+    var res = await fetch(API + '?action=me', { headers: { authorization: 'Bearer ' + token } });
+    var d = await res.json().catch(function(){ return {}; });
+    if (res.status === 403 && invite) { showJoin(); throw Object.assign(new Error(''), { quiet: true }); }
+    if (!res.ok) throw new Error(d.error || 'This account can’t write posts.');
+    role = d.role; me = { name: d.name, avatar: d.avatar, link: d.link };
+    document.documentElement.classList.toggle('writer', role === 'writer');
+    if (role === 'writer') {
+      $('newBtn').textContent = '+ New post';
+      document.querySelector('#listView h1').textContent = 'Your posts';
+      $('noPosts').textContent = 'No posts yet. Press “New post” to write your first one. Ruytha reviews each post before it goes live.';
+    }
+    if (invite) history.replaceState(null, '', location.pathname + location.hash);
   }
+  function showJoin(){
+    var u = clerk.user || {};
+    $('lockTitle').textContent = 'Join Ruytha’s blog';
+    $('lockText').textContent = 'You’ve been invited to write posts. Pick the name readers will see next to your posts. Ruytha reviews each post before it goes live.';
+    show('lock'); $('signIn').hidden = true; $('joinBox').hidden = false;
+    if (!$('joinName').value) $('joinName').value = (u.fullName || u.username || u.firstName || '').slice(0, 40);
+    $('joinName').focus();
+  }
+  $('joinBox').addEventListener('submit', async function(e){
+    e.preventDefault();
+    $('joinGo').disabled = true; $('lockErr').hidden = true;
+    try {
+      await api('POST', 'join', { code: invite, name: $('joinName').value, link: $('joinLink').value, avatar: (clerk.user && clerk.user.imageUrl) || '' });
+      $('joinBox').hidden = true; enter();
+    } catch (err) { $('lockErr').textContent = err.message; $('lockErr').hidden = false; }
+    $('joinGo').disabled = false;
+  });
   // The admin can open the editor on a given post: /blog/write#new or /blog/write#edit=<slug>
   async function fromHash(){
     var h = location.hash.slice(1);
@@ -1020,9 +1154,10 @@ Leave a blank line between paragraphs. Use the buttons above for bold, headings,
   function tellAdmin(type){ try { if (window.parent !== window) window.parent.postMessage({ type: type || 'blog-changed' }, location.origin); } catch (e) {} }
   async function enter(){
     try { await checkAdmin(); await openList(); fromHash(); }
-    catch (e) { $('lockErr').textContent = e.message; $('lockErr').hidden = false; }
+    catch (e) { if (!e.quiet) { $('lockErr').textContent = e.message; $('lockErr').hidden = false; } }
   }
   (async function start(){
+    if (invite) { $('lockTitle').textContent = 'You’re invited to write on Ruytha’s blog'; $('lockText').textContent = 'Sign in, or make an account, to accept.'; }
     try {
       var config = await fetch('/api/auth-config').then(function(r){ return r.json(); });
       if (!config.configured) throw new Error('Sign-in isn’t set up on this site yet.');
