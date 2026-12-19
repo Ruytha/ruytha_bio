@@ -35,9 +35,22 @@
 <script>try { if (localStorage.getItem('ruytha-femboy') === '1') document.documentElement.classList.add('femboy'); } catch (e) {}</script>
 <!-- the seasonal theme (switched from the admin panel) is applied before first paint too -->
 <script>try { if (localStorage.getItem('ruytha-theme') === 'christmas') document.documentElement.classList.add('xmas'); } catch (e) {}</script>
+<!-- the "are you human?" screen covers the page before first paint, unless this browser passed it in the last day.
+     Search engines and link-preview bots skip it so the site still shows up in search and Discord. -->
+<script>try { var h = +localStorage.getItem('ruytha-human') || 0; if (Date.now() - h > 864e5 && !/bot|crawl|spider|slurp|facebookexternalhit|whatsapp|lighthouse|preview/i.test(navigator.userAgent)) document.documentElement.classList.add('gating'); } catch (e) {}</script>
 </head>
 
 <body>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-card">
+    <img src="assets/img/avatar-180.png" alt="" width="76" height="76">
+    <h1 id="gateTitle">Just checking you're human</h1>
+    <p>This only takes a second.</p>
+    <div id="gateWidget"></div>
+    <p class="gate-status" aria-live="polite"></p>
+    <button class="gate-skip" type="button" hidden>Taking too long? Continue to the site</button>
+  </div>
+</div>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="bar">
@@ -356,5 +369,6 @@
 <script src="assets/presence.js" defer></script>
 <script src="assets/xmas.js" defer></script>
 <script src="/assets/hit.js" defer></script>
+<script src="assets/gate.js" defer></script>
 </body>
 </html>
