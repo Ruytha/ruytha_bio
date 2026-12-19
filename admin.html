@@ -545,6 +545,37 @@
     .card h3{flex-wrap:wrap;}
   }
   .gb-reply{margin-top:6px;padding:6px 10px;border-left:2px solid #f5a9c8;color:var(--text-muted);font-size:13px}
+
+  /* photos */
+  .ph-drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 20px;border:1px dashed var(--border-strong);border-radius:12px;text-align:center;cursor:pointer;transition:background .15s,border-color .15s;}
+  .ph-drop:hover,.ph-drop.over{background:#111;border-color:#8f8f8f;}
+  .ph-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .ph-drop svg{width:26px;height:26px;fill:none;stroke:var(--text-muted);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
+  .ph-drop b{font-weight:500;font-size:14px;}
+  .ph-drop small{color:var(--text-muted);font-size:12.5px;}
+  .ph-opts{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:14px 0 0;}
+  .ph-opts .field{flex:1 1 240px;}
+  .ph-queue{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px;}
+  .ph-queue:empty{display:none;}
+  .ph-queue li{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px;background:#000;}
+  .ph-queue .pv{width:64px;height:64px;border-radius:6px;object-fit:cover;background:#161616;}
+  .ph-queue .nm{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .ph-queue .ex{font-size:12px;color:var(--text-muted);margin-top:2px;}
+  .ph-queue input{width:100%;margin-top:6px;background:#0a0a0a;border:1px solid var(--border);border-radius:6px;color:inherit;padding:6px 9px;font:13px var(--sans);}
+  .ph-queue .bar{height:3px;border-radius:3px;background:#1f1f1f;margin-top:6px;overflow:hidden;}
+  .ph-queue .bar i{display:block;height:100%;width:0;background:#0a72ef;transition:width .2s;}
+  .ph-queue .x{background:none;border:0;color:var(--text-muted);font-size:18px;cursor:pointer;padding:6px 8px;border-radius:6px;}
+  .ph-queue .x:hover{background:#1a1a1a;color:var(--text);}
+  .ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+  .ph-card{border:1px solid var(--border);border-radius:12px;background:#0a0a0a;overflow:hidden;display:flex;flex-direction:column;}
+  .ph-card.hidden-photo img{opacity:.35;}
+  .ph-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;}
+  .ph-card .bd{padding:10px;display:grid;gap:6px;}
+  .ph-card input{width:100%;background:#000;border:1px solid var(--border);border-radius:6px;color:inherit;padding:6px 9px;font:13px var(--sans);}
+  .ph-card .ex{font-size:12px;color:var(--text-muted);min-height:1em;}
+  .ph-card .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .ph-card .row .st{margin-left:auto;}
+  @media (max-width:560px){ .ph-grid{grid-template-columns:1fr 1fr;gap:8px;} .ph-card .bd{padding:8px;} .ph-queue li{grid-template-columns:48px 1fr auto;} .ph-queue .pv{width:48px;height:48px;} }
 </style>
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
 </head>
@@ -588,6 +619,7 @@
       <div class="nav-label">Content</div>
       <div class="nav-item" data-view="blog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9.5l4.5 4.5v10.5H5Z"/><path d="M14 4.5V9h4.5M8.5 13h7M8.5 16.5h5"/></svg>Blog<span class="count" id="navPosts"></span></div>
       <div class="nav-item" data-view="guestbook"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5L19.5 7.5v12H5Z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>Guestbook<span class="count" id="navNotes"></span></div>
+      <div class="nav-item" data-view="photos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg>Photos<span class="count" id="navPhotos"></span></div>
       <div class="nav-item" data-view="spicy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Spicy Lyrics<span class="count" id="navSpicy"></span></div>
       <div class="nav-item" data-view="nyafm"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5v3M20.5 12h-3"/></svg>NyaFM</div>
       <div class="nav-item" data-view="theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5.6 7.2l12.8 9.6M18.4 7.2 5.6 16.8"/><path d="m9.5 4.8 2.5 2 2.5-2M9.5 19.2l2.5-2 2.5 2"/></svg>Theme</div>
@@ -864,6 +896,30 @@
         <div id="gbComments" class="gb-admin"><p class="desc">Loading…</p></div>
       </div>
 
+      <div class="panel" data-panel="photos" style="display:none;">
+        <h2>Photos</h2>
+        <p class="desc">Upload from your camera or phone. Photos show on <a href="/photos" target="_blank" rel="noopener">ruytha.dev/photos</a> about a minute later. Each one is resized to 3200&nbsp;px and its location data is removed; the camera, lens and settings are kept.</p>
+        <div id="phSetup"></div>
+        <div id="phError"></div>
+        <div class="settings-card" id="phUploader">
+          <label class="ph-drop" id="phDrop">
+            <input type="file" id="phInput" accept="image/*,.heic,.heif" multiple>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 14.5v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3"/></svg>
+            <b>Drop photos here, or choose them</b>
+            <small>JPEG, PNG, WebP or HEIC, up to 50 at a time. RAW files need exporting as JPEG first.</small>
+          </label>
+          <div class="ph-opts">
+            <div class="field"><label for="phAlbum">Album for this batch (optional)</label><input type="text" id="phAlbum" list="phAlbums" maxlength="40" placeholder="e.g. Tokyo 2026"><datalist id="phAlbums"></datalist></div>
+            <label class="check-label"><input type="checkbox" id="phHide"> Upload as hidden</label>
+          </div>
+          <ul class="ph-queue" id="phQueue"></ul>
+          <div class="action-row"><button class="btn" id="phUpload" disabled>Upload</button><button class="btn secondary" id="phClear" hidden>Clear list</button><span class="muted" id="phStatus"></span></div>
+        </div>
+        <h3 class="sub-h">In the gallery <span class="count" id="phCount"></span><a class="more" href="/photos" target="_blank" rel="noopener">View gallery ↗</a></h3>
+        <div class="field" style="margin-bottom:12px"><input type="search" id="phFilter" placeholder="Filter by caption, album or camera"></div>
+        <div id="phList" class="ph-grid"><p class="desc">Loading…</p></div>
+      </div>
+
       <div class="panel" data-panel="account" style="display:none;">
         <h2>Account &amp; security</h2>
         <p class="desc">This workspace uses Clerk for identity and a server-side allow-list for publishing permission.</p>
@@ -875,6 +931,7 @@
 </div>
 
 <script src="/assets/starfield.js" defer></script>
+<script src="/assets/photo-prep.js" defer></script>
 
 <script>
 (function(){
@@ -1404,7 +1461,201 @@
     try { await apiSend('/api/' + (kind === 'edit' ? 'edits' : 'midi') + '/' + encodeURIComponent(id), 'DELETE', {}); await loadSpicy(); }
     catch(err) { b.disabled = false; b.textContent = 'Delete'; $id('spicyError').innerHTML = '<div class="warn-banner">' + escapeHtml(err.message) + '</div>'; }
   });
-  const VIEW_LOAD = { overview: loadOverview, traffic: loadTraffic, blog: loadPosts, spicy: loadSpicy, publish: () => loadPublishing(), nyafm: () => loadNyafm(false) };
+
+  // ---------- Photos (gallery at /photos, stored in Cloudflare R2) ----------
+  const PH_CACHE = 'public, max-age=31536000, immutable';
+  let phBase = '', phAll = [], phQueue = [], phBusy = false;
+  const phInfo = (e) => e ? [e.camera, e.lens, e.mm, e.f, e.s, e.iso].filter(Boolean).join(' · ') : '';
+  const phDate = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}) : '';
+
+  function phSetupHelp(missing){
+    $id('phSetup').innerHTML = missing.length ? `<div class="setup-banner"><b>Photo storage isn’t connected yet.</b> Add these in Vercel → Settings → Environment Variables, then redeploy: ${missing.map(m => '<code>' + escapeHtml(m) + '</code>').join(' ')}. The setup steps are in the chat where this was built.</div>` : '';
+    $id('phUploader').style.display = missing.length ? 'none' : '';
+  }
+
+  async function loadPhotos(){
+    $id('phError').innerHTML = '';
+    try {
+      const r = await apiGet('/api/files?action=photos-admin');
+      phSetupHelp(r.missing || []);
+      phBase = r.base || '';
+      phAll = r.photos || [];
+      renderPhotos();
+    } catch(err) {
+      $id('phError').innerHTML = '<div class="warn-banner">' + escapeHtml(err.message) + '</div>';
+      $id('phList').innerHTML = '';
+    }
+  }
+
+  function renderPhotos(){
+    const q = ($id('phFilter').value || '').trim().toLowerCase();
+    const list = q ? phAll.filter(p => [p.caption, p.album, phInfo(p.exif)].join(' ').toLowerCase().includes(q)) : phAll;
+    $id('navPhotos').textContent = phAll.length || '';
+    $id('phCount').textContent = phAll.length ? fmt(phAll.length) : '';
+    $id('phAlbums').innerHTML = [...new Set(phAll.map(p => p.album).filter(Boolean))].map(a => `<option value="${escapeHtml(a)}">`).join('');
+    if(!phAll.length){ $id('phList').innerHTML = '<p class="desc">No photos yet. Upload some above.</p>'; return; }
+    if(!list.length){ $id('phList').innerHTML = '<p class="desc">No photos match.</p>'; return; }
+    $id('phList').innerHTML = list.map(p => `<div class="ph-card${p.hidden ? ' hidden-photo' : ''}" data-id="${escapeHtml(p.id)}">
+      <a href="/photos#${encodeURIComponent(p.id)}" target="_blank" rel="noopener"><img src="${escapeHtml(phBase)}/t/${escapeHtml(p.id)}.jpg" alt="" loading="lazy" decoding="async" style="background:${escapeHtml(p.color || '#111')}"></a>
+      <div class="bd">
+        <input data-f="caption" maxlength="300" placeholder="Caption" value="${escapeHtml(p.caption || '')}" aria-label="Caption">
+        <input data-f="album" list="phAlbums" maxlength="40" placeholder="Album" value="${escapeHtml(p.album || '')}" aria-label="Album">
+        <div class="ex">${escapeHtml([phDate(p.taken), phInfo(p.exif)].filter(Boolean).join(' · '))}</div>
+        <div class="row">
+          <button class="btn small" data-act="save" disabled>Save</button>
+          <button class="btn secondary small" data-act="hide">${p.hidden ? 'Show' : 'Hide'}</button>
+          <button class="btn danger small" data-act="del">Delete</button>
+          ${p.hidden ? '<span class="st">hidden</span>' : ''}
+        </div>
+      </div></div>`).join('');
+  }
+
+  $id('phFilter').addEventListener('input', renderPhotos);
+  $id('phList').addEventListener('input', (e) => {
+    const card = e.target.closest('.ph-card');
+    if(card) card.querySelector('[data-act="save"]').disabled = false;
+  });
+  $id('phList').addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' && e.target.matches('input')){ const b = e.target.closest('.ph-card').querySelector('[data-act="save"]'); if(!b.disabled) b.click(); }
+  });
+  $id('phList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-act]');
+    if(!b) return;
+    const card = b.closest('.ph-card'), id = card.dataset.id, p = phAll.find(x => x.id === id);
+    if(!p) return;
+    $id('phError').innerHTML = '';
+    try {
+      if(b.dataset.act === 'del'){
+        if(!confirm('Delete this photo from the gallery and from storage? This can’t be undone.')) return;
+        b.disabled = true; b.textContent = 'Deleting…';
+        await apiSend('/api/files?action=photos-delete', 'POST', {id});
+        phAll = phAll.filter(x => x.id !== id);
+      } else if(b.dataset.act === 'hide'){
+        b.disabled = true;
+        await apiSend('/api/files?action=photos-edit', 'POST', {id, hidden: !p.hidden});
+        p.hidden = !p.hidden || undefined;
+      } else {
+        b.disabled = true; b.textContent = 'Saving…';
+        const caption = card.querySelector('[data-f="caption"]').value, album = card.querySelector('[data-f="album"]').value;
+        await apiSend('/api/files?action=photos-edit', 'POST', {id, caption, album});
+        p.caption = caption.trim() || undefined; p.album = album.trim() || undefined;
+      }
+      renderPhotos();
+    } catch(err) {
+      b.disabled = false;
+      $id('phError').innerHTML = '<div class="warn-banner">' + escapeHtml(err.message) + '</div>';
+      if(b.dataset.act === 'del') b.textContent = 'Delete';
+      if(b.dataset.act === 'save') b.textContent = 'Save';
+    }
+  });
+
+  // --- the upload queue ---
+  function phRenderQueue(){
+    $id('phQueue').innerHTML = phQueue.map((it, i) => `<li data-i="${i}">
+      ${it.preview ? `<img class="pv" src="${it.preview}" alt="">` : '<div class="pv"></div>'}
+      <div style="min-width:0">
+        <div class="nm">${escapeHtml(it.file.name)}</div>
+        <div class="ex">${it.error ? '<span style="color:var(--danger)">' + escapeHtml(it.error) + '</span>' : it.done ? '✓ Uploaded' : it.prep ? escapeHtml([phDate(it.prep.taken), phInfo(it.prep.exif)].filter(Boolean).join(' · ') || 'Ready') : 'Getting it ready…'}</div>
+        ${it.prep && !it.done && !phBusy ? `<input data-cap="${i}" maxlength="300" placeholder="Caption (optional)" value="${escapeHtml(it.caption || '')}">` : ''}
+        ${it.progress != null && !it.done ? `<div class="bar"><i style="width:${Math.round(it.progress * 100)}%"></i></div>` : ''}
+      </div>
+      ${phBusy || it.done ? '<span></span>' : `<button class="x" data-rm="${i}" aria-label="Remove ${escapeHtml(it.file.name)}">×</button>`}
+    </li>`).join('');
+    const ready = phQueue.filter(it => it.prep && !it.done && !it.error).length;
+    const preparing = phQueue.some(it => !it.prep && !it.error);
+    $id('phUpload').disabled = phBusy || preparing || !ready;
+    $id('phUpload').textContent = phBusy ? 'Uploading…' : ready ? `Upload ${ready} photo${ready === 1 ? '' : 's'}` : 'Upload';
+    $id('phClear').hidden = phBusy || !phQueue.length;
+  }
+
+  async function phAdd(files){
+    const imgs = [...files].filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp|cr2|cr3|nef|arw|raf|dng)$/i.test(f.name));
+    const room = 50 - phQueue.filter(it => !it.done).length;
+    if(imgs.length > room) $id('phStatus').textContent = `Only the first ${Math.max(room, 0)} were added: 50 at a time.`;
+    const added = imgs.slice(0, Math.max(room, 0)).map(file => ({file}));
+    phQueue.push(...added);
+    phRenderQueue();
+    for(const it of added){   // one at a time, so phones don't run out of memory
+      try {
+        if(!window.PhotoPrep) throw new Error('The photo tools didn’t load. Reload the page.');
+        it.prep = await window.PhotoPrep.prepare(it.file);
+        it.preview = URL.createObjectURL(it.prep.thumb);
+      } catch(err) { it.error = err.message; }
+      phRenderQueue();
+    }
+  }
+
+  function phPut(url, blob, onProgress){
+    return new Promise((resolve, reject) => {
+      const x = new XMLHttpRequest();
+      x.open('PUT', url);
+      x.setRequestHeader('Content-Type', 'image/jpeg');
+      x.setRequestHeader('Cache-Control', PH_CACHE);
+      x.upload.onprogress = (e) => { if(e.lengthComputable) onProgress(e.loaded / e.total); };
+      x.onload = () => x.status >= 200 && x.status < 300 ? resolve() : reject(new Error('Storage refused the upload (' + x.status + '). Check the bucket’s CORS policy.'));
+      x.onerror = () => reject(new Error('The upload couldn’t reach storage. Check the bucket’s CORS policy and your connection.'));
+      x.send(blob);
+    });
+  }
+
+  $id('phUpload').addEventListener('click', async () => {
+    const todo = phQueue.filter(it => it.prep && !it.done && !it.error);
+    if(!todo.length) return;
+    phBusy = true; $id('phError').innerHTML = ''; $id('phStatus').textContent = '';
+    phRenderQueue();
+    const album = $id('phAlbum').value.trim(), hidden = $id('phHide').checked;
+    try {
+      const {uploads} = await apiSend('/api/files?action=photos-sign', 'POST', {count: todo.length});
+      todo.forEach((it, i) => { it.up = uploads[i]; it.progress = 0; });
+      let next = 0;
+      async function worker(){
+        while(next < todo.length){
+          const it = todo[next++];
+          const total = it.prep.large.size + it.prep.thumb.size;
+          try {
+            await phPut(it.up.thumb, it.prep.thumb, (f) => { it.progress = f * it.prep.thumb.size / total; phRenderQueue(); });
+            await phPut(it.up.large, it.prep.large, (f) => { it.progress = (it.prep.thumb.size + f * it.prep.large.size) / total; phRenderQueue(); });
+            it.uploaded = true;
+          } catch(err) { it.error = err.message; it.progress = null; }
+          phRenderQueue();
+        }
+      }
+      await Promise.all([worker(), worker()]);
+      const ok = todo.filter(it => it.uploaded);
+      if(ok.length){
+        await apiSend('/api/files?action=photos-add', 'POST', {photos: ok.map(it => ({
+          id: it.up.id, w: it.prep.w, h: it.prep.h, color: it.prep.color, exif: it.prep.exif, taken: it.prep.taken,
+          caption: it.caption || '', album, hidden,
+        }))});
+        ok.forEach(it => { it.done = true; });
+        $id('phStatus').textContent = `${ok.length} uploaded${hidden ? ' as hidden' : ''}. ${hidden ? '' : 'They’ll be on /photos within a minute.'}`;
+        setActivity(`${ok.length} photo${ok.length === 1 ? '' : 's'} uploaded to the gallery.`);
+        await loadPhotos();
+      }
+    } catch(err) {
+      $id('phError').innerHTML = '<div class="warn-banner">' + escapeHtml(err.message) + '</div>';
+    } finally {
+      phBusy = false; phRenderQueue();
+    }
+  });
+
+  $id('phQueue').addEventListener('input', (e) => { const i = e.target.dataset.cap; if(i != null) phQueue[i].caption = e.target.value; });
+  $id('phQueue').addEventListener('click', (e) => {
+    const i = e.target.closest('[data-rm]') && +e.target.closest('[data-rm]').dataset.rm;
+    if(i == null || i === false || phBusy) return;
+    const [it] = phQueue.splice(i, 1);
+    if(it && it.preview) URL.revokeObjectURL(it.preview);
+    phRenderQueue();
+  });
+  $id('phClear').addEventListener('click', () => { phQueue.forEach(it => it.preview && URL.revokeObjectURL(it.preview)); phQueue = []; $id('phStatus').textContent = ''; phRenderQueue(); });
+  $id('phInput').addEventListener('change', (e) => { phAdd(e.target.files); e.target.value = ''; });
+  const phDrop = $id('phDrop');
+  ['dragenter', 'dragover'].forEach(t => phDrop.addEventListener(t, (e) => { e.preventDefault(); phDrop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => phDrop.addEventListener(t, () => phDrop.classList.remove('over')));
+  phDrop.addEventListener('drop', (e) => { e.preventDefault(); if(e.dataTransfer && e.dataTransfer.files.length) phAdd(e.dataTransfer.files); });
+  window.addEventListener('beforeunload', (e) => { if(phBusy || phQueue.some(it => it.prep && !it.done && !it.error)){ e.preventDefault(); e.returnValue = ''; } });
+
+  const VIEW_LOAD = { overview: loadOverview, traffic: loadTraffic, blog: loadPosts, spicy: loadSpicy, photos: loadPhotos, publish: () => loadPublishing(), nyafm: () => loadNyafm(false) };
 
   // ---------- Guestbook moderation ----------
   function gbEsc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
