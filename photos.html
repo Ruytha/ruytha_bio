@@ -106,7 +106,21 @@
 </main>
 
 <footer class="end">
-  <p class="bye-en">© Ruytha · <a href="/legal/copyright">please ask before using these</a></p>
+  <img class="end-banner" src="/assets/img/goodbye-banner.webp" alt="My avatar peeking over a glowing blue wave, trees behind" width="1360" height="480" loading="lazy" decoding="async">
+  <button class="bye" id="bye" type="button" lang="ja" aria-label="またね！ Tap to say bye another way"><span id="byeWord"><i>ま</i><i>た</i><i>ね</i><i>！</i></span></button>
+  <p class="bye-en"><span id="byeEn">see you next time</span> · <span lang="ja">見てくれてありがとう</span> thanks for stopping by</p>
+  <p class="bye-hint">psst, tap the letters</p>
+  <div class="end-row">
+    <nav class="end-links" aria-label="More pages">
+      <a href="/fm">NyaFM scrobbles</a>
+      <a href="/links">Links page</a>
+      <a href="/ttwrapped">TikTok Wrapped</a>
+      <a href="/tools/textflag">TextFlag</a>
+      <a href="/legal">Legal</a>
+      <a href="https://ko-fi.com/ruytha" target="_blank" rel="noopener">Support this website</a>
+    </nav>
+    <p class="end-copy"><a href="/legal/copyright">© <span id="year">2026</span> Ruytha (all rights reserved)</a></p>
+  </div>
 </footer>
 
 <dialog class="lb" id="lb" aria-label="Photo viewer">
@@ -120,7 +134,10 @@
   <div class="lb-info"><b id="lbCap"></b><p class="lb-meta" id="lbMeta"></p></div>
 </dialog>
 
+<div class="hearts" id="hearts" aria-hidden="true"></div>
+
 <script src="/assets/photos.js" defer></script>
+<script src="/assets/bye.js" defer></script>
 <script src="/assets/xmas.js" defer></script>
 <script src="/assets/hit.js" defer></script>
 </body>
