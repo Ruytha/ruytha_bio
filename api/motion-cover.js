@@ -39,6 +39,8 @@ const MAX_TALL_SIDE = 830;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
 
 const ONE_YEAR = 31536000;
+// At most this many editions are opened looking for an animated cover, to bound the wait.
+const MAX_EDITIONS = 4;
 const ONE_DAY = 86400;
 
 const ALLOWED_ORIGIN = 'https://xpui.app.spotify.com';
@@ -67,8 +69,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const page = await findAlbumPage(artist, album, upc, country);
-    const master = page && (await findMotionPlaylist(page, tall));
+    const master = await findMotion(artist, album, upc, country, tall);
     if (req.query.check) {
       // Albums rarely gain an animated cover; ask again tomorrow.
       res.setHeader('cache-control', `public, s-maxage=${ONE_DAY}`);
@@ -112,23 +113,43 @@ function normalize(name) {
     .replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
-/** The album's music.apple.com URL: by barcode first, then by name, in each store. */
-async function findAlbumPage(artist, album, upc, country) {
+/**
+ * The album's animated cover: its master playlist, or null. Apple editions are tried by
+ * barcode first, then by name, in each store. The barcode can match an edition that has no
+ * animated cover while another edition of the same album does (a remaster, a bonus-tracks
+ * release), so a page without one moves on to the next edition rather than ending the search.
+ */
+async function findMotion(artist, album, upc, country, tall) {
+  const tried = new Set();
+  for (const page of await albumPages(artist, album, upc, country)) {
+    if (tried.has(page)) continue;
+    tried.add(page);
+    if (tried.size > MAX_EDITIONS) break;
+    const master = await findMotionPlaylist(page, tall);
+    if (master) return master;
+  }
+  return null;
+}
+
+/** music.apple.com URLs of the album's editions, best match first. */
+async function albumPages(artist, album, upc, country) {
   const stores = country === 'us' ? ['us'] : [country, 'us'];
+  const pages = [];
   for (const store of stores) {
     if (upc) {
       const byUpc = await itunes(`https://itunes.apple.com/lookup?entity=album&country=${store}&upc=${upc}`);
       const hit = byUpc.find((r) => r.collectionViewUrl);
-      if (hit) return hit.collectionViewUrl.replace(/\?.*$/, '');
+      if (hit) pages.push(hit.collectionViewUrl.replace(/\?.*$/, ''));
     }
     const byName = await itunes(
       `https://itunes.apple.com/search?entity=album&limit=25&country=${store}&term=` +
         encodeURIComponent(`${artist} ${album}`)
     );
-    const hit = bestByName(byName, artist, album);
-    if (hit) return hit.collectionViewUrl.replace(/\?.*$/, '');
+    for (const hit of rankByName(byName, artist, album)) pages.push(hit.collectionViewUrl.replace(/\?.*$/, ''));
+    // One store's editions are enough once any were found.
+    if (pages.length) break;
   }
-  return null;
+  return pages;
 }
 
 async function itunes(url) {
@@ -138,13 +159,14 @@ async function itunes(url) {
   return results;
 }
 
-function bestByName(results, artist, album) {
+/** Editions with the same artist and album name, the exactly named one first. */
+function rankByName(results, artist, album) {
   const wantArtist = normalize(artist);
   const wantAlbum = normalize(album);
   const exact = (r) => r.collectionName.toLowerCase() === album.toLowerCase();
   const sameArtist = (r) => normalize(r.artistName).includes(wantArtist) || wantArtist.includes(normalize(r.artistName));
   const candidates = results.filter((r) => r.collectionViewUrl && sameArtist(r) && normalize(r.collectionName) === wantAlbum);
-  return candidates.find(exact) || candidates[0] || null;
+  return [...candidates.filter(exact), ...candidates.filter((r) => !exact(r))];
 }
 
 function clientIp(req) {
