@@ -56,7 +56,6 @@
 <header class="bar">
   <a class="mark" href="#top"><img src="assets/img/avatar-96.jpg" alt="" width="30" height="30">Ruytha</a>
   <nav class="bar-links" aria-label="Sections">
-    <a href="#reel" data-ja="映像">Showreel</a>
     <a href="#about" data-ja="自己紹介">About</a>
     <a href="#projects" data-ja="作品">Projects</a>
     <a href="#studios" data-ja="スタジオ">Studios</a>
@@ -79,11 +78,9 @@
     <p class="hi"><span class="ja" lang="ja">こんにちは</span> hi, i'm</p>
     <h1 class="name" aria-label="Ruytha"><span aria-hidden="true">R</span><span aria-hidden="true">u</span><span aria-hidden="true">y</span><span aria-hidden="true">t</span><span aria-hidden="true">h</span><span aria-hidden="true">a</span></h1>
     <p class="sing" id="sing">i direct short films and music videos</p>
-    <p class="meta later"><span class="live-dot" aria-hidden="true"></span><a href="mailto:business@ruytha.dev">Open to collabs</a> · Australia · <span id="clock">my time</span></p>
     <ul class="presence" data-presence aria-label="What I'm up to right now" aria-live="polite" hidden></ul>
     <div class="cta">
-      <a class="btn btn-pop" href="#reel">Watch the showreel</a>
-      <a class="btn btn-glass" href="https://discord.com/users/690508522395402260" target="_blank" rel="noopener">Say hi on Discord</a>
+      <a class="btn btn-glass" href="#about">View more</a>
     </div>
   </div>
   <div class="hero-side">
@@ -102,46 +99,9 @@
     </a>
     <div id="lyricPreview" hidden></div>
   </div>
+  <a class="scroll-cue" id="scrollCue" href="#about">scroll down<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
 </section>
 
-<section class="sec reel" id="reel">
-  <div class="sec-head" data-rise>
-    <h2 class="h2">Showreel <span class="ja" lang="ja">映像</span></h2>
-    <p class="lede">Bits of what I've been making, straight off my timeline.</p>
-  </div>
-  <div class="clips">
-    <figure class="clip clip-wide" data-rise>
-      <video src="assets/video/work-blender.mp4" poster="assets/video/work-blender.jpg" muted loop playsinline preload="none" aria-label="A car scene animated in Blender: the camera moves around an Audi and the character driving it"></video>
-      <figcaption class="glass"><b>Borderline Obsession, episode 1</b><span>animated and lit in Blender</span></figcaption>
-    </figure>
-    <figure class="clip" data-rise>
-      <video src="assets/video/studios-reel.mp4" poster="assets/video/studios-reel.jpg" muted loop playsinline preload="none" aria-label="The Ruytha Studios reel"></video>
-      <figcaption class="glass"><b>Ruytha Studios reel</b><span>cut in Resolve</span></figcaption>
-    </figure>
-    <figure class="clip clip-tall" data-rise>
-      <video src="assets/video/work-vcap.mp4" poster="assets/video/work-vcap.jpg" muted loop playsinline preload="none" aria-label="VCap Motion: a VR headset and controllers drive an avatar's head and hands live"></video>
-      <figcaption class="glass"><b>VCap Motion</b><span>live capture test</span></figcaption>
-    </figure>
-    <figure class="clip" data-rise>
-      <video src="assets/video/work-lyrics.mp4" poster="assets/video/work-lyrics.jpg" muted loop playsinline preload="none" aria-label="Word-by-word synced lyrics scrolling in Spicy Lyrics"></video>
-      <figcaption class="glass"><b>Lyric sync</b><span>word by word, in Spicy Lyrics</span></figcaption>
-    </figure>
-    <figure class="clip" data-rise>
-      <video src="assets/video/work-recroom.mp4" poster="assets/video/work-recroom.jpg" muted loop playsinline preload="none" aria-label="Walking out of the dorm room into the Rec Center in Rec Room"></video>
-      <figcaption class="glass"><b>Rec Room</b><span>five years of this, rip</span></figcaption>
-    </figure>
-  </div>
-  <div class="yt" data-rise>
-    <div class="yt-head">
-      <h3 class="h3">On YouTube</h3>
-      <a class="arrow-link" href="https://www.youtube.com/@ruytha.m4a" target="_blank" rel="noopener">@ruytha.m4a <span aria-hidden="true">→</span></a>
-    </div>
-    <ul class="yt-list">
-      <li><button class="yt-card glass" type="button" data-yt="N3cOvUo9x1M"><img src="https://i.ytimg.com/vi/N3cOvUo9x1M/hqdefault.jpg" alt="" loading="lazy" decoding="async"><span class="yt-play" aria-hidden="true">▶</span><b>Fixing my PCs wifi but everything goes wrong...</b><span>October 2026</span></button></li>
-      <li><button class="yt-card glass" type="button" data-yt="gdVm0lRu6G4"><img src="https://i.ytimg.com/vi/gdVm0lRu6G4/hqdefault.jpg" alt="" loading="lazy" decoding="async"><span class="yt-play" aria-hidden="true">▶</span><b>I Tried Meow.net And This Happened...</b><span>August 2026</span></button></li>
-    </ul>
-  </div>
-</section>
 
 <section class="sec about" id="about">
   <figure class="polaroid" data-rise>
@@ -150,9 +110,9 @@
   </figure>
   <div data-rise>
     <h2 class="h2">About <span class="ja" lang="ja">自己紹介</span></h2>
-    <p class="statement">An Australian director, editor and lighting artist who makes short films and music videos, and builds the tools to make them.</p>
-    <p>Most projects run end to end through my hands, from the first rig to the final cut. Right now I'm building VCap Motion, a VR motion capture system for the upcoming YouTube series <em>Borderline Obsession</em>.</p>
-    <p>Outside of that I'm learning Japanese (<span lang="ja">がんばります</span>!) and playing RDR2 and Forza with Tame Impala on in the background. Say hi on Discord, <strong>@ruytha</strong>.</p>
+    <p class="statement">An Australian director, editor and lighting artist who makes short films and music videos, and uploads them to YouTube.</p>
+    <p>Hi i'm Ruytha! I am form Australia. I like making videos on the world wide web. I like watching anime when i'm bored lol. I also am on the staff team at Spice Lyrics. I also love listening to music (mostly Tame Impala bc he is the goat). <div id="thxtherallo"></div></p>
+    <p>I tend to be most active on my aura discord so check it out! Also thanks to claude for making this aura website.  ok bye bye now! - Ruytha (meow)</p>
     <ul class="stickers" aria-label="Quick facts">
       <li><b>Australia</b><span>based in</span></li>
       <li><b>Japanese</b><span>learning</span></li>
@@ -231,7 +191,7 @@
 <section class="sec listening" id="listening">
   <div class="sec-head" data-rise>
     <h2 class="h2">Music <span class="ja" lang="ja">音楽</span></h2>
-    <p class="lede">Pulled live from my own scrobbler, <a href="/fm">NyaFM</a>, and set like a lyric sheet. Some straight bangers. No judging.</p>
+    <p class="lede">Pulled live from my own scrobbler, <a href="/fm">NyaFM</a>, I made this because last.fm put its api behind a paywall, what a bs move.</p>
   </div>
   <div class="listen-grid">
     <ol class="sheet" id="tracks" aria-label="Recently played" data-rise></ol>
@@ -268,7 +228,7 @@
   <div class="sec-head fav-head" data-rise>
     <div>
       <h2 class="h2">Favourites <span class="ja" lang="ja">お気に入り</span></h2>
-      <p class="lede">The anime and games I keep going back to.</p>
+      <p class="lede">Some pieces of art. (dont diss ok)</p>
     </div>
     <div class="filters" id="favFilters" role="group" aria-label="Show">
       <button type="button" data-filter="all" aria-pressed="true">All</button>
@@ -342,7 +302,7 @@
       <a href="/legal">Legal</a>
       <a href="https://ko-fi.com/ruytha" target="_blank" rel="noopener">Support this website</a>
     </nav>
-    <p class="end-copy"><a href="/legal/copyright">© <span id="year">2026</span> Ruytha</a></p>
+    <p class="end-copy"><a href="/legal/copyright">© <span id="year">2026</span> Ruytha (all rights reserved)</a></p>
   </div>
 </footer>
 

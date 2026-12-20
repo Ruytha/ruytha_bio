@@ -19,16 +19,13 @@
   }
   $('year').textContent = new Date().getFullYear();
 
-  /* ---------- my time (Perth time, but the page only ever says "my time") ---------- */
+
+  /* ---------- the "scroll down" hint goes away once you've scrolled a bit ---------- */
   (function () {
-    var el = $('clock');
-    function tick() {
-      try {
-        var t = new Date().toLocaleTimeString(JA ? 'ja-JP' : 'en-AU', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Australia/Perth' });
-        el.textContent = JA ? '私の時間 ' + t : t.toLowerCase() + ' my time';
-      } catch (e) {}
-    }
-    tick(); setInterval(tick, 30000);
+    var cue = $('scrollCue');
+    if (!cue) return;
+    function check() { cue.classList.toggle('gone', window.scrollY > 80); }
+    window.addEventListener('scroll', check, { passive: true }); check();
   })();
 
   /* ---------- the synced lyric line ----------
@@ -310,33 +307,6 @@
     dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });   // click outside the card
   })();
 
-  /* ---------- showreel: clips play while they're on screen; YouTube loads only when clicked ---------- */
-  (function () {
-    var vids = Array.prototype.slice.call(document.querySelectorAll('.clip video'));
-    vids.forEach(function (v) {
-      v.addEventListener('click', function () { v.paused ? v.play() : v.pause(); });
-    });
-    if (!reduce && 'IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) {
-          if (e.isIntersecting) { e.target.preload = 'auto'; var p = e.target.play(); if (p && p.catch) p.catch(function () {}); }
-          else e.target.pause();
-        });
-      }, { threshold: 0.35 });
-      vids.forEach(function (v) { io.observe(v); });
-    }
-    document.querySelectorAll('.yt-card').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var f = document.createElement('iframe');
-        f.className = 'yt-frame';
-        f.src = 'https://www.youtube-nocookie.com/embed/' + b.dataset.yt + '?autoplay=1&rel=0';
-        f.title = b.querySelector('b').textContent;
-        f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-        f.allowFullscreen = true;
-        b.replaceWith(f);
-      });
-    });
-  })();
 
   /* ---------- from the blog: the three newest posts, once there are any ---------- */
   fetch('/blog/posts.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }).then(function (posts) {
