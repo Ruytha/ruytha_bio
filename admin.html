@@ -576,6 +576,19 @@
   .ph-card .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
   .ph-card .row .st{margin-left:auto;}
   @media (max-width:560px){ .ph-grid{grid-template-columns:1fr 1fr;gap:8px;} .ph-card .bd{padding:8px;} .ph-queue li{grid-template-columns:48px 1fr auto;} .ph-queue .pv{width:48px;height:48px;} }
+  /* ---------- Short links ---------- */
+  .lk-slug{display:flex;align-items:center;background:#0a0a0a;border:1px solid var(--border-strong);border-radius:6px;transition:border-color .15s ease,box-shadow .15s ease;}
+  .lk-slug:focus-within{border-color:#8f8f8f;box-shadow:0 0 0 3px rgba(255,255,255,.1);}
+  .lk-slug span{padding-left:12px;color:var(--text-muted);font-size:14px;white-space:nowrap;}
+  .settings-card .field .lk-slug input[type="text"]{border:0;background:transparent;box-shadow:none;padding-left:1px;flex:1;width:auto;}
+  .lk-row{display:flex;align-items:center;gap:14px;padding:14px 16px;margin-top:10px;}
+  .lk-main{min-width:0;flex:1;}
+  .lk-short{font-weight:600;color:var(--text);text-decoration:none;font-size:14.5px;}
+  .lk-short:hover{color:var(--accent);}
+  .lk-to{display:block;color:var(--text-muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;}
+  .lk-clicks{color:var(--text-muted);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .lk-actions{display:flex;gap:6px;}
+  @media (max-width:640px){ .lk-row{flex-wrap:wrap;} .lk-main{flex-basis:100%;} .lk-actions{margin-left:auto;} }
 </style>
   <link rel="icon" type="image/png" href="assets/img/favicon.png">
 </head>
@@ -620,6 +633,7 @@
       <div class="nav-item" data-view="blog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9.5l4.5 4.5v10.5H5Z"/><path d="M14 4.5V9h4.5M8.5 13h7M8.5 16.5h5"/></svg>Blog<span class="count" id="navPosts"></span></div>
       <div class="nav-item" data-view="guestbook"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5L19.5 7.5v12H5Z"/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>Guestbook<span class="count" id="navNotes"></span></div>
       <div class="nav-item" data-view="photos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/></svg>Photos<span class="count" id="navPhotos"></span></div>
+      <div class="nav-item" data-view="links"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Links<span class="count" id="navLinks"></span></div>
       <div class="nav-item" data-view="spicy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Spicy Lyrics<span class="count" id="navSpicy"></span></div>
       <div class="nav-item" data-view="nyafm"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5v3M20.5 12h-3"/></svg>NyaFM</div>
       <div class="nav-item" data-view="theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5.6 7.2l12.8 9.6M18.4 7.2 5.6 16.8"/><path d="m9.5 4.8 2.5 2 2.5-2M9.5 19.2l2.5-2 2.5 2"/></svg>Theme</div>
@@ -841,6 +855,22 @@
       </div>
 
       <!-- THEME -->
+      <div class="panel" data-panel="links" style="display:none;">
+        <div class="hello">
+          <div><h2>Links</h2><p>Short links on go.ruytha.dev. They work straight away: no commit and no redeploy.</p></div>
+        </div>
+        <div id="lkError"></div>
+        <div class="settings-card">
+          <h3 id="lkFormTitle">New link</h3>
+          <div class="field-row">
+            <div class="field" style="flex:3 1 320px"><label for="lkUrl">Link</label><input type="text" id="lkUrl" placeholder="https://spicylyrics.org/ruytha" autocomplete="off" spellcheck="false" inputmode="url"></div>
+            <div class="field" style="flex:2 1 240px"><label for="lkSlug">Short link</label><div class="lk-slug"><span>go.ruytha.dev/</span><input type="text" id="lkSlug" placeholder="ttml" autocomplete="off" spellcheck="false" autocapitalize="off"></div></div>
+          </div>
+          <div class="action-row" style="margin-top:0"><button class="btn" id="lkSave">Create link</button><button class="btn secondary" id="lkCancel" style="display:none">Cancel</button><span class="muted" id="lkMsg"></span></div>
+        </div>
+        <div id="lkList"></div>
+      </div>
+
       <div class="panel" data-panel="theme" style="display:none;">
         <h2>Theme</h2>
         <p class="desc">Seasonal looks for the main page. The switch is instant: no commit and no redeploy, visitors get it within a few seconds.</p>
@@ -1655,7 +1685,7 @@
   phDrop.addEventListener('drop', (e) => { e.preventDefault(); if(e.dataTransfer && e.dataTransfer.files.length) phAdd(e.dataTransfer.files); });
   window.addEventListener('beforeunload', (e) => { if(phBusy || phQueue.some(it => it.prep && !it.done && !it.error)){ e.preventDefault(); e.returnValue = ''; } });
 
-  const VIEW_LOAD = { overview: loadOverview, traffic: loadTraffic, blog: loadPosts, spicy: loadSpicy, photos: loadPhotos, publish: () => loadPublishing(), nyafm: () => loadNyafm(false) };
+  const VIEW_LOAD = { overview: loadOverview, traffic: loadTraffic, blog: loadPosts, spicy: loadSpicy, photos: loadPhotos, links: loadLinks, publish: () => loadPublishing(), nyafm: () => loadNyafm(false) };
 
   // ---------- Guestbook moderation ----------
   function gbEsc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -1824,6 +1854,91 @@
     $id('fmRenamed').textContent = 'Renaming…';
     try { const r = await fmApi('POST', '/edit/rename', { kind: 'artist', from, to }); $id('fmRenamed').textContent = 'Done' + (r.changed != null ? ': ' + fmt(r.changed) + ' scrobbles changed.' : '.'); loadNyafm(false); }
     catch(err) { $id('fmRenamed').textContent = err.message; }
+  });
+
+  // ---------- Short links (go.ruytha.dev) ----------
+  let lkEditing = null;
+  const lkCleanSlug = (v) => String(v || '').trim().toLowerCase().replace(/^https?:\/\/go\.ruytha\.dev\//, '').replace(/^\/+|\/+$/g, '').replace(/\s+/g, '-');
+  function lkReset(){
+    lkEditing = null;
+    $id('lkUrl').value = ''; $id('lkSlug').value = '';
+    $id('lkFormTitle').textContent = 'New link';
+    $id('lkSave').textContent = 'Create link';
+    $id('lkCancel').style.display = 'none';
+  }
+  function lkRow(l){
+    const short = 'go.ruytha.dev/' + l.slug;
+    return '<div class="settings-card lk-row">' +
+      '<div class="lk-main"><a class="lk-short" href="https://' + escapeHtml(short) + '" target="_blank" rel="noopener">' + escapeHtml(short) + '</a>' +
+      '<span class="lk-to" title="' + escapeHtml(l.url) + '">→ ' + escapeHtml(l.url) + '</span></div>' +
+      '<span class="lk-clicks">' + fmt(l.clicks) + (l.clicks === 1 ? ' click' : ' clicks') + '</span>' +
+      '<div class="lk-actions">' +
+        '<button class="btn secondary small" data-lk-copy="' + escapeHtml(l.slug) + '">Copy</button>' +
+        '<button class="btn secondary small" data-lk-edit="' + escapeHtml(l.slug) + '" data-url="' + escapeHtml(l.url) + '">Edit</button>' +
+        '<button class="btn secondary small" data-lk-del="' + escapeHtml(l.slug) + '">Delete</button>' +
+      '</div></div>';
+  }
+  async function loadLinks(){
+    $id('lkError').innerHTML = '';
+    if(!$id('lkList').innerHTML) $id('lkList').innerHTML = '<p class="muted">Loading your links…</p>';
+    try {
+      const d = await apiGet('/api/stats?id=links');
+      const list = d.links || [];
+      $id('navLinks').textContent = list.length ? String(list.length) : '';
+      $id('lkList').innerHTML = list.length ? list.map(lkRow).join('') : '<p class="muted" style="margin-top:14px">No links yet. Paste one above to make your first.</p>';
+    } catch(err) {
+      $id('lkList').innerHTML = '';
+      $id('lkError').innerHTML = '<div class="warn-banner">Couldn’t load your links: ' + escapeHtml(err.message) + '</div>';
+    }
+  }
+  $id('lkSlug').addEventListener('input', () => { const v = $id('lkSlug'); const c = lkCleanSlug(v.value); if(c !== v.value) v.value = c; });
+  $id('lkCancel').addEventListener('click', () => { lkReset(); $id('lkMsg').textContent = ''; });
+  $id('lkSave').addEventListener('click', async () => {
+    const url = $id('lkUrl').value.trim();
+    const slug = lkCleanSlug($id('lkSlug').value);
+    const msg = $id('lkMsg');
+    if(!url){ msg.textContent = 'Paste the link first.'; $id('lkUrl').focus(); return; }
+    if(!slug){ msg.textContent = 'Pick the short link, e.g. ttml.'; $id('lkSlug').focus(); return; }
+    const button = $id('lkSave');
+    button.disabled = true; msg.textContent = 'Saving…';
+    try {
+      const r = await apiSend('/api/stats?id=links', 'POST', {slug, url: /^[a-z]+:\/\//i.test(url) ? url : 'https://' + url, old: lkEditing});
+      const short = 'https://go.ruytha.dev/' + r.link.slug;
+      lkReset();
+      try { await navigator.clipboard.writeText(short); msg.textContent = 'Saved and copied: ' + short; }
+      catch(e) { msg.textContent = 'Saved: ' + short; }
+      loadLinks();
+    } catch(err) {
+      msg.textContent = err.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  $id('lkList').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('button'); if(!b) return;
+    if(b.dataset.lkCopy){
+      const short = 'https://go.ruytha.dev/' + b.dataset.lkCopy;
+      try { await navigator.clipboard.writeText(short); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1400); }
+      catch(e) { prompt('Copy this link:', short); }
+    } else if(b.dataset.lkEdit){
+      lkEditing = b.dataset.lkEdit;
+      $id('lkUrl').value = b.dataset.url;
+      $id('lkSlug').value = b.dataset.lkEdit;
+      $id('lkFormTitle').textContent = 'Edit go.ruytha.dev/' + b.dataset.lkEdit;
+      $id('lkSave').textContent = 'Save changes';
+      $id('lkCancel').style.display = '';
+      $id('lkMsg').textContent = '';
+      document.querySelector('.main').scrollTop = 0;
+      $id('lkUrl').focus();
+    } else if(b.dataset.lkDel){
+      if(!confirm('Delete go.ruytha.dev/' + b.dataset.lkDel + '? Anyone who opens it will get a "link not found" page.')) return;
+      b.disabled = true;
+      try {
+        await apiSend('/api/stats?id=links&s=' + encodeURIComponent(b.dataset.lkDel), 'DELETE', {});
+        if(lkEditing === b.dataset.lkDel) lkReset();
+        loadLinks();
+      } catch(err) { b.disabled = false; $id('lkError').innerHTML = '<div class="warn-banner">' + escapeHtml(err.message) + '</div>'; }
+    }
   });
 
   // ---------- Theme switch ----------

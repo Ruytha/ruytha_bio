@@ -3,6 +3,8 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/", "has": [{ "type": "host", "value": "go.ruytha.dev" }], "destination": "/api/stats?id=go" },
+    { "source": "/:slug", "has": [{ "type": "host", "value": "go.ruytha.dev" }], "destination": "/api/stats?id=go&s=:slug" },
     { "source": "/api/auth-config", "destination": "/api/auth?config=1" },
     { "source": "/blog/draft/:k", "destination": "/api/blog?action=draft&k=:k" },
     {

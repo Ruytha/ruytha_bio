@@ -73,6 +73,8 @@ module.exports = async function handler(req, res) {
   if (String(req.query.id || '') === 'analytics') return analytics(req, res, url, token);
   if (String(req.query.id || '') === 'react') return react(req, res, url, token);
   if (String(req.query.id || '') === 'weekly') return weekly(req, res, url, token);
+  if (String(req.query.id || '') === 'go') return go(req, res, url, token);
+  if (String(req.query.id || '') === 'links') return links(req, res, url, token);
 
   const id = String(req.query.id || '');
   if (!IDS.has(id)) {
@@ -313,5 +315,119 @@ async function weekly(req, res, url, token) {
     res.status(200).json({ ok: true });
   } catch (err) {
     res.status(502).json({ error: 'failed', message: err && err.message ? err.message : 'Could not send the summary' });
+  }
+}
+
+// ---------------------------------------------------------------- short links (go.ruytha.dev)
+//   GET    /api/stats?id=go&s=<slug>     go.ruytha.dev/<slug> is rewritten here (vercel.json): 302 to the saved address
+//   GET    /api/stats?id=links            admins: every link with its click count
+//   POST   /api/stats?id=links  body { slug, url, old }   admins: add a link, or change one (old = its slug before)
+//   DELETE /api/stats?id=links&s=<slug>   admins
+// Stored in two hashes: links (slug -> { url, t }) and links:clicks (slug -> count).
+const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const LINK_HOME = 'https://ruytha.dev/';
+const linkSlug = (v) => String(v == null ? '' : v).trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+function linkUrl(v) {
+  try {
+    const u = new URL(String(v || '').trim());
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+    if (/^go\.ruytha\.dev$/i.test(u.hostname)) return '';   // a link pointing at itself would loop
+    return u.href;
+  } catch (e) { return ''; }
+}
+const linkEsc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function go(req, res, url, token) {
+  res.setHeader('cache-control', 'no-store');   // so a changed or deleted link takes effect straight away
+  const slug = linkSlug(req.query.s);
+  if (!slug) { res.statusCode = 302; res.setHeader('location', LINK_HOME); res.end(); return; }
+  let saved = null;
+  if (SLUG.test(slug)) {
+    try {
+      const [got] = await pipe(url, token, [['HGET', 'links', slug]]);
+      saved = got.result ? JSON.parse(got.result) : null;
+    } catch (e) {
+      res.statusCode = 502; res.setHeader('content-type', 'text/plain; charset=utf-8');
+      res.end('Could not open that link right now. Please try again in a moment.');
+      return;
+    }
+  }
+  if (!saved || !saved.url) {
+    res.statusCode = 404; res.setHeader('content-type', 'text/html; charset=utf-8');
+    res.end('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">' +
+      '<title>Link not found</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0710;color:#f5eefc;font:16px/1.5 system-ui,sans-serif;text-align:center">' +
+      '<main><h1 style="font-size:22px;margin:0 0 6px">This link doesn’t exist</h1><p style="margin:0 0 18px;color:#b9a9c9">go.ruytha.dev/' + linkEsc(slug) + ' isn’t set up, or it was removed.</p>' +
+      '<a href="' + LINK_HOME + '" style="color:#ffb3d9">Go to ruytha.dev</a></main>');
+    return;
+  }
+  const ua = String(req.headers['user-agent'] || '');
+  if (ua && !BOTS.test(ua)) {
+    // awaited, as a function can be frozen as soon as it answers; a failed count never blocks the visit
+    try { await pipe(url, token, [['HINCRBY', 'links:clicks', slug, 1]]); } catch (e) {}
+  }
+  res.statusCode = 302;
+  res.setHeader('location', saved.url);
+  res.end();
+}
+
+async function links(req, res, url, token) {
+  res.setHeader('cache-control', 'no-store');
+  if (!(await requireAuth(req, res))) return;
+  try {
+    if (req.method === 'GET') {
+      const [all, clicks] = await pipe(url, token, [['HGETALL', 'links'], ['HGETALL', 'links:clicks']]);
+      const counts = {};
+      const c = clicks.result || [];
+      for (let i = 0; i < c.length; i += 2) counts[c[i]] = parseInt(c[i + 1], 10) || 0;
+      const list = [];
+      const a = all.result || [];
+      for (let i = 0; i < a.length; i += 2) {
+        let v = {}; try { v = JSON.parse(a[i + 1]); } catch (e) {}
+        list.push({ slug: a[i], url: v.url || '', t: v.t || 0, clicks: counts[a[i]] || 0 });
+      }
+      list.sort((x, y) => y.t - x.t);
+      res.status(200).json({ links: list });
+      return;
+    }
+    if (req.method === 'DELETE') {
+      const slug = linkSlug(req.query.s);
+      if (!SLUG.test(slug)) { res.status(400).json({ error: 'That isn’t a valid link name.' }); return; }
+      await pipe(url, token, [['HDEL', 'links', slug], ['HDEL', 'links:clicks', slug]]);
+      res.status(200).json({ ok: true });
+      return;
+    }
+    if (req.method !== 'POST') { res.setHeader('allow', 'GET, POST, DELETE'); res.status(405).json({ error: 'method_not_allowed' }); return; }
+
+    const body = readBody(req);
+    const slug = linkSlug(body.slug);
+    const old = linkSlug(body.old);
+    const target = linkUrl(body.url);
+    if (!SLUG.test(slug)) { res.status(400).json({ error: 'Use letters, numbers, - or _ for the name (up to 64), starting with a letter or number.' }); return; }
+    if (!target) { res.status(400).json({ error: 'Paste a full web address starting with https://' }); return; }
+
+    const [exists, before] = await pipe(url, token, [['HEXISTS', 'links', slug], ['HGET', 'links', old || slug]]);
+    if (exists.result && slug !== old) { res.status(409).json({ error: 'go.ruytha.dev/' + slug + ' is already used by another link.' }); return; }
+
+    // A page of the site with the same name would be served instead of the link.
+    if (slug !== old) {
+      try {
+        const page = await fetch(LINK_HOME + slug, { method: 'HEAD', redirect: 'manual' });
+        if (page.status !== 404) { res.status(409).json({ error: '/' + slug + ' is already a page on your site, so pick another name.' }); return; }
+      } catch (e) { /* the check is a courtesy: save anyway if the site can't be reached */ }
+    }
+
+    let prev = {}; try { prev = before.result ? JSON.parse(before.result) : {}; } catch (e) {}
+    const item = { url: target, t: prev.t || Date.now() };
+    const cmds = [['HSET', 'links', slug, JSON.stringify(item)]];
+    if (old && old !== slug && SLUG.test(old)) {
+      // renamed: move its click count across and drop the old name
+      const [moved] = await pipe(url, token, [['HGET', 'links:clicks', old]]);
+      if (moved.result) cmds.push(['HSET', 'links:clicks', slug, moved.result]);
+      cmds.push(['HDEL', 'links', old], ['HDEL', 'links:clicks', old]);
+    }
+    await pipe(url, token, cmds);
+    res.status(200).json({ link: { slug, url: target, t: item.t } });
+  } catch (err) {
+    res.status(502).json({ error: err && err.message ? err.message : 'Could not reach Redis' });
   }
 }
