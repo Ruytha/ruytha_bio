@@ -108,6 +108,7 @@
   function show(i) {
     if (!shown.length) return;
     current = (i + shown.length) % shown.length;
+    resetZoom();
     const p = shown[current];
     // the thumbnail is already loaded, so show it at once and swap in the big one when it arrives
     lbImg.src = thumb(p);
@@ -135,6 +136,7 @@
   }
   function close() { if (lb.open) lb.close(); }
   lb.addEventListener('close', () => {
+    resetZoom();
     history.replaceState(null, '', location.pathname + location.search);
     const p = shown[current], t = p && tiles.get(p.id);
     if (t) t.focus({ preventScroll: false });
@@ -142,21 +144,141 @@
   $('lbPrev').addEventListener('click', () => show(current - 1));
   $('lbNext').addEventListener('click', () => show(current + 1));
   $('lbClose').addEventListener('click', close);
-  lb.addEventListener('click', (e) => { if (e.target === lb || e.target === $('lbStage')) close(); });
+  lb.addEventListener('click', (e) => {
+    if (swallowClick) { swallowClick = false; return; }
+    if (lb.classList.contains('zoomed')) return;
+    if (e.target === lb || e.target === $('lbStage')) close();
+  });
   lb.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') { e.preventDefault(); show(current - 1); }
     if (e.key === 'ArrowRight') { e.preventDefault(); show(current + 1); }
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(z * 1.6); }
+    if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomAt(z / 1.6); }
+    if (e.key === '0') { e.preventDefault(); zoomAt(1); }
   });
-  // swipe left and right on phones
-  let sx = null, sy = 0;
-  $('lbStage').addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') { sx = e.clientX; sy = e.clientY; } });
-  $('lbStage').addEventListener('pointerup', (e) => {
-    if (sx == null) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    sx = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(current + (dx < 0 ? 1 : -1));
-    else if (dy > 90) close();
+  // ---------- zoom: click or double-tap, scroll wheel or pinch; drag to look around ----------
+  const stage = $('lbStage'), zoomBtn = $('lbZoom'), hint = $('lbHint');
+  const MAX = 6, STEP = 2.5;
+  let z = 1, tx = 0, ty = 0;
+  const pts = new Map();
+  let gesture = null;          // what the pointers down right now are doing
+  let lastTap = 0, lastTapX = 0, lastTapY = 0, swallowClick = false;
+  const isTouch = matchMedia('(hover: none)').matches;
+  hint.textContent = isTouch ? 'Drag to look around · double-tap to zoom out' : 'Drag to look around · click to zoom out';
+
+  function clamp() {
+    // keep the photo covering the view: it can't be dragged further than its own edges
+    const w = lbImg.offsetWidth * z, h = lbImg.offsetHeight * z;
+    const mx = Math.max(0, (w - stage.clientWidth) / 2), my = Math.max(0, (h - stage.clientHeight) / 2);
+    tx = Math.min(mx, Math.max(-mx, tx));
+    ty = Math.min(my, Math.max(-my, ty));
+  }
+  function apply(live) {
+    lbImg.classList.toggle('live', !!live);
+    if (z <= 1.001) { z = 1; tx = 0; ty = 0; }
+    clamp();
+    lbImg.style.transform = z === 1 ? '' : `translate(${tx}px, ${ty}px) scale(${z})`;
+    const on = z > 1;
+    lb.classList.toggle('zoomed', on);
+    zoomBtn.setAttribute('aria-pressed', String(on));
+    zoomBtn.setAttribute('aria-label', on ? 'Zoom out' : 'Zoom in');
+  }
+  // zoom to `next`, keeping the point (cx, cy) on screen where it is
+  function zoomAt(next, cx, cy, live) {
+    next = Math.min(MAX, Math.max(1, next));
+    const r = lbImg.getBoundingClientRect();
+    const ox = r.left + r.width / 2 - tx, oy = r.top + r.height / 2 - ty;   // the photo's centre when not moved
+    if (cx == null) { cx = ox + tx; cy = oy + ty; }
+    const k = next / z;
+    tx = cx - ox - (cx - ox - tx) * k;
+    ty = cy - oy - (cy - oy - ty) * k;
+    z = next;
+    apply(live);
+  }
+  function resetZoom() { z = 1; tx = 0; ty = 0; pts.clear(); gesture = null; apply(false); }
+  function toggleAt(cx, cy) { if (z > 1) zoomAt(1, null, null, false); else zoomAt(STEP, cx, cy, false); }
+
+  zoomBtn.addEventListener('click', () => toggleAt());
+  lbImg.addEventListener('click', (e) => {
+    if (swallowClick) { swallowClick = false; return; }
+    if (!isTouch) toggleAt(e.clientX, e.clientY);
   });
+  stage.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    // trackpad pinches come through as wheel events with ctrlKey set, and move in small steps
+    const f = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025));
+    zoomAt(z * f, e.clientX, e.clientY, true);
+  }, { passive: false });
+
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const mid = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.lb-btn')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (pts.size === 0) swallowClick = false;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {
+      gesture = { kind: 'pinch', d: dist(), z, m: mid() };
+    } else if (pts.size === 1) {
+      gesture = { kind: z > 1 ? 'pan' : 'swipe', x: e.clientX, y: e.clientY, tx, ty, moved: false, mouse: e.pointerType === 'mouse' };
+      if (gesture.kind === 'pan') lb.classList.add('panning');
+    }
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId) || !gesture) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (gesture.kind === 'pinch' && pts.size === 2) {
+      const m = mid();
+      tx += m.x - gesture.m.x; ty += m.y - gesture.m.y;   // two fingers moving together drag the photo
+      gesture.m = m;
+      zoomAt(gesture.z * dist() / gesture.d, m.x, m.y, true);
+    } else if (gesture.kind === 'pan') {
+      const dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
+      if (!gesture.moved && Math.abs(dx) + Math.abs(dy) > 4) {
+        gesture.moved = true;
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}   // keep dragging even off the photo
+      }
+      tx = gesture.tx + dx; ty = gesture.ty + dy;
+      apply(true);
+    } else if (gesture.kind === 'swipe') {
+      if (Math.abs(e.clientX - gesture.x) + Math.abs(e.clientY - gesture.y) > 10) gesture.moved = true;
+    }
+  });
+  function end(e) {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    const g = gesture;
+    lb.classList.remove('panning');
+    if (!g) return;
+    if (g.kind === 'pinch') {
+      // one finger still down after a pinch: carry on dragging with it, never swipe to the next photo
+      if (pts.size === 1) { const [p] = [...pts.values()]; gesture = { kind: 'pan', x: p.x, y: p.y, tx, ty, moved: true }; }
+      else gesture = null;
+      swallowClick = true;
+      apply(false);
+      return;
+    }
+    gesture = null;
+    if (g.moved) swallowClick = true;
+    if (e.type === 'pointercancel') return;
+    if (g.kind === 'swipe' && !g.mouse) {
+      const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { show(current + (dx < 0 ? 1 : -1)); return; }
+      if (dy > 90) { close(); return; }
+    }
+    // a double tap zooms in on that spot, or back out
+    if (!g.mouse && !g.moved) {
+      const now = Date.now();
+      if (now - lastTap < 320 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 40) {
+        lastTap = 0; swallowClick = true;
+        toggleAt(e.clientX, e.clientY);
+      } else { lastTap = now; lastTapX = e.clientX; lastTapY = e.clientY; }
+    }
+  }
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  addEventListener('resize', () => { if (lb.open) apply(false); });
 
   function openFromHash() {
     const want = decodeURIComponent(location.hash.slice(1));
