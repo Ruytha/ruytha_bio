@@ -1,7 +1,8 @@
 /* The photo gallery at /photos: albums, justified rows and a full-screen viewer.
    The list comes from /api/files?action=photos; the images themselves from Cloudflare R2
    (photos.ruytha.dev): t/<id>.jpg for the grid, p/<id>.jpg for the viewer.
-   A link like /photos#<id> opens that photo straight away. */
+   Each photo has its own address, /photos/<id>, which opens it straight away and gives it a link preview
+   in Discord and the like (made by api/files.js). Old /photos#<id> links still open the photo. */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
@@ -41,7 +42,7 @@
     if (tiles.has(p.id)) return tiles.get(p.id);
     const a = document.createElement('a');
     a.className = 'ph-tile';
-    a.href = '#' + p.id;
+    a.href = '/photos/' + encodeURIComponent(p.id);
     a.style.setProperty('--c', p.color || '');
     a.innerHTML = `<img src="${esc(thumb(p))}" alt="${esc(alt(p))}" loading="lazy" decoding="async">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}`;
     const img = a.firstChild;
@@ -124,7 +125,7 @@
     $('lbN').textContent = `${current + 1} / ${shown.length}`;
     const one = shown.length < 2;
     $('lbPrev').hidden = one; $('lbNext').hidden = one;
-    history.replaceState(null, '', '#' + p.id);
+    history.replaceState(null, '', '/photos/' + encodeURIComponent(p.id));
     // fetch the neighbours early so arrowing through feels instant
     [1, -1].forEach((d) => { const n = shown[(current + d + shown.length) % shown.length]; if (n) new Image().src = large(n); });
   }
@@ -137,7 +138,7 @@
   function close() { if (lb.open) lb.close(); }
   lb.addEventListener('close', () => {
     resetZoom();
-    history.replaceState(null, '', location.pathname + location.search);
+    history.replaceState(null, '', '/photos' + location.search);
     const p = shown[current], t = p && tiles.get(p.id);
     if (t) t.focus({ preventScroll: false });
   });
@@ -281,7 +282,8 @@
   addEventListener('resize', () => { if (lb.open) apply(false); });
 
   function openFromHash() {
-    const want = decodeURIComponent(location.hash.slice(1));
+    const m = location.pathname.match(/^\/photos\/([^/]+)\/?$/);
+    const want = decodeURIComponent(location.hash.slice(1) || (m ? m[1] : ''));
     if (!want) return;
     let i = shown.findIndex((p) => p.id === want);
     if (i < 0 && all.some((p) => p.id === want)) {   // it's in another album: show them all first

@@ -327,7 +327,7 @@
       track.innerHTML = d.photos.slice(0, 14).map(function (p) {
         var ratio = p.w && p.h ? Math.min(Math.max(p.w / p.h, 0.6), 1.9) : 1.5;
         var label = p.caption || tr('Photo', '写真');
-        return '<li style="--r:' + ratio.toFixed(3) + ';--c:' + esc(p.color || '') + '"><a href="/photos#' + esc(p.id) + '" aria-label="' + esc(label) + '">' +
+        return '<li style="--r:' + ratio.toFixed(3) + ';--c:' + esc(p.color || '') + '"><a href="/photos/' + esc(encodeURIComponent(p.id)) + '" aria-label="' + esc(label) + '">' +
           '<img src="' + esc(d.base + '/t/' + p.id + '.jpg') + '" alt="' + esc(p.caption || '') + '" loading="lazy" decoding="async">' +
           (p.caption ? '<span>' + esc(p.caption) + '</span>' : '') + '</a></li>';
       }).join('');

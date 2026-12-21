@@ -6,6 +6,7 @@
     { "source": "/", "has": [{ "type": "host", "value": "go.ruytha.dev" }], "destination": "/api/stats?id=go" },
     { "source": "/:slug", "has": [{ "type": "host", "value": "go.ruytha.dev" }], "destination": "/api/stats?id=go&s=:slug" },
     { "source": "/api/auth-config", "destination": "/api/auth?config=1" },
+    { "source": "/photos/:id", "destination": "/api/files?action=photo-page&id=:id" },
     { "source": "/blog/draft/:k", "destination": "/api/blog?action=draft&k=:k" },
     {
       "source": "/",
@@ -56,6 +57,7 @@
   ],
   "functions": {
     "api/nyafm.mjs": { "maxDuration": 30 },
+    "api/files.js": { "includeFiles": "photos.html" },
     "api/motion-cover.js": {
       "maxDuration": 60,
       "memory": 1024,

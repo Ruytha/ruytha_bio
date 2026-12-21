@@ -1526,7 +1526,7 @@
     if(!phAll.length){ $id('phList').innerHTML = '<p class="desc">No photos yet. Upload some above.</p>'; return; }
     if(!list.length){ $id('phList').innerHTML = '<p class="desc">No photos match.</p>'; return; }
     $id('phList').innerHTML = list.map(p => `<div class="ph-card${p.hidden ? ' hidden-photo' : ''}" data-id="${escapeHtml(p.id)}">
-      <a href="/photos#${encodeURIComponent(p.id)}" target="_blank" rel="noopener"><img src="${escapeHtml(phBase)}/t/${escapeHtml(p.id)}.jpg" alt="" loading="lazy" decoding="async" style="background:${escapeHtml(p.color || '#111')}"></a>
+      <a href="/photos/${encodeURIComponent(p.id)}" target="_blank" rel="noopener"><img src="${escapeHtml(phBase)}/t/${escapeHtml(p.id)}.jpg" alt="" loading="lazy" decoding="async" style="background:${escapeHtml(p.color || '#111')}"></a>
       <div class="bd">
         <input data-f="caption" maxlength="300" placeholder="Caption" value="${escapeHtml(p.caption || '')}" aria-label="Caption">
         <input data-f="album" list="phAlbums" maxlength="40" placeholder="Album" value="${escapeHtml(p.album || '')}" aria-label="Album">
