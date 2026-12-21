@@ -318,6 +318,57 @@
     $('blog').hidden = false;
   });
 
+  /* ---------- photos: a strip of the newest ones, once there are any ---------- */
+  (function () {
+    var track = $('snapTrack'), sec = $('photos');
+    if (!track || !sec) return;
+    fetch('/api/files?action=photos').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) {
+      if (!d || !d.base || !d.photos || !d.photos.length) return;
+      track.innerHTML = d.photos.slice(0, 14).map(function (p) {
+        var ratio = p.w && p.h ? Math.min(Math.max(p.w / p.h, 0.6), 1.9) : 1.5;
+        var label = p.caption || tr('Photo', '写真');
+        return '<li style="--r:' + ratio.toFixed(3) + ';--c:' + esc(p.color || '') + '"><a href="/photos#' + esc(p.id) + '" aria-label="' + esc(label) + '">' +
+          '<img src="' + esc(d.base + '/t/' + p.id + '.jpg') + '" alt="' + esc(p.caption || '') + '" loading="lazy" decoding="async">' +
+          (p.caption ? '<span>' + esc(p.caption) + '</span>' : '') + '</a></li>';
+      }).join('');
+      track.querySelectorAll('img').forEach(function (img) {
+        if (img.complete && img.naturalWidth) img.classList.add('in'); else img.addEventListener('load', function () { img.classList.add('in'); }, { once: true });
+      });
+      sec.hidden = false;
+
+      var prev = $('snapPrev'), next = $('snapNext');
+      function step() { return Math.max(track.clientWidth * 0.8, 200); }
+      function atEnd() { return track.scrollLeft + track.clientWidth >= track.scrollWidth - 4; }
+      function update() {
+        prev.disabled = track.scrollLeft <= 4;
+        next.disabled = atEnd();
+        sec.classList.toggle('snap-fits', prev.disabled && next.disabled);
+      }
+      prev.addEventListener('click', function () { track.scrollBy({ left: -step(), behavior: 'smooth' }); });
+      next.addEventListener('click', function () { track.scrollBy({ left: step(), behavior: 'smooth' }); });
+      track.addEventListener('scroll', update, { passive: true });
+      addEventListener('resize', update);
+      update();
+
+      // drifts along on its own every few seconds, and stops for good once someone uses it
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var paused = false, stopped = false;
+      ['pointerenter', 'focusin', 'touchstart'].forEach(function (e) { track.addEventListener(e, function () { paused = true; }, { passive: true }); });
+      ['pointerleave', 'focusout'].forEach(function (e) { track.addEventListener(e, function () { paused = false; }); });
+      [prev, next].forEach(function (b) { b.addEventListener('click', function () { stopped = true; }); });
+      track.addEventListener('wheel', function () { stopped = true; }, { passive: true });
+      var timer = setInterval(function () {
+        if (stopped) { clearInterval(timer); return; }
+        if (paused || document.hidden) return;
+        var r = track.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight) return;
+        var first = track.firstElementChild;
+        var w = first ? first.getBoundingClientRect().width + 12 : step();
+        if (atEnd()) track.scrollTo({ left: 0, behavior: 'smooth' }); else track.scrollBy({ left: w, behavior: 'smooth' });
+      }, 3500);
+    });
+  })();
+
   /* ---------- femboy mode (remembered under the same key the old site used) ---------- */
   (function () {
     var btn = $('femBtn'), layer = $('hearts'), meta = document.querySelector('meta[name="theme-color"]');

@@ -1034,3 +1034,37 @@ html.gating, html.gating body { overflow: hidden; height: 100%; }   /* body clip
 .gate-skip:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 .gate-skip[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { #gate.leaving { transition: none; } }
+
+/* ---------- photos strip on the home page: the newest photos, scroll or tap the arrows ---------- */
+.snaps .lede .arrow-link { color: var(--hot); margin-left: 6px; }
+.snap { position: relative; }
+.snap-track {
+  list-style: none; margin: 0; padding: 4px 0 14px; display: flex; gap: 12px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0; overscroll-behavior-x: contain;
+  scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+}
+.snap-track::-webkit-scrollbar { display: none; }
+.snap-track:focus-visible { outline: 2px solid var(--hot); outline-offset: 4px; border-radius: 18px; }
+.snaps.snap-fits .snap-track { -webkit-mask: none; mask: none; }
+.snap-track li { flex: 0 0 auto; height: clamp(170px, 22vw, 250px); aspect-ratio: var(--r, 1.5); scroll-snap-align: start; }
+.snap-track a { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 16px; background: var(--c, var(--glass)); }
+.snap-track img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.5s, scale 0.6s var(--ease); }
+.snap-track img.in { opacity: 1; }
+.snap-track a:hover img { scale: 1.05; }
+.snap-track span {
+  position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 5px 10px 6px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; color: #fff; background: rgba(6, 8, 22, 0.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; translate: 0 6px; transition: opacity 0.25s, translate 0.25s var(--ease);
+}
+.snap-track a:hover span, .snap-track a:focus-visible span { opacity: 1; translate: 0 0; }
+.snap-btn {
+  position: absolute; top: calc(50% - 5px); translate: 0 -50%; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--edge);
+  display: grid; place-items: center; font-size: 22px; line-height: 1; color: var(--ink); background: rgba(8, 10, 28, 0.72);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; transition: opacity 0.2s, transform 0.25s var(--ease);
+}
+.snap-btn:hover { transform: scale(1.08); }
+.snap-btn:disabled { opacity: 0; pointer-events: none; }
+.snap-prev { left: -14px; }
+.snap-next { right: -14px; }
+@media (hover: none) { .snap-btn { display: none; } .snap-track span { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .snap-track img { transition: none; } }

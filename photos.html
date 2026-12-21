@@ -24,6 +24,7 @@
 <script>try { if (localStorage.getItem('ruytha-femboy') === '1') document.documentElement.classList.add('femboy'); } catch (e) {}</script>
 <script>try { if (localStorage.getItem('ruytha-theme') === 'christmas') document.documentElement.classList.add('xmas'); } catch (e) {}</script>
 <style>
+  .end-plain .end-row { margin-top: 0; padding-top: 24px; border-top: 1px solid var(--edge); }
   .ph-bar { position: relative; }
   .ph-back { padding: 8px 16px; border: 1px solid var(--edge); border-radius: 999px; background: var(--glass); font-size: 15px; font-weight: 700; text-decoration: none; transition: background 0.2s; }
   .ph-back:hover { background: var(--glass-2); }
@@ -65,7 +66,7 @@
   .lb::backdrop { background: rgba(4, 6, 18, 0.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   .lb[open] { display: grid; grid-template-rows: 1fr auto; animation: lb-in 0.3s var(--ease); }
   @keyframes lb-in { from { opacity: 0; } }
-  .lb-stage { position: relative; display: grid; place-items: center; min-height: 0; padding: 56px 64px 8px; touch-action: pan-y; }
+  .lb-stage { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; overflow: hidden; padding: 56px 64px 8px; touch-action: pan-y; }
   .lb-stage img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 10px; box-shadow: 0 30px 80px -30px #000; transition: opacity 0.25s; }
   .lb-stage img.soft { filter: blur(6px); }
   .lb-info { padding: 14px var(--pad) max(18px, env(safe-area-inset-bottom)); text-align: center; }
@@ -105,11 +106,7 @@
   <div class="ph-grid" id="phGrid" aria-live="polite"><p class="ph-empty glass">Loading photos…</p></div>
 </main>
 
-<footer class="end">
-  <img class="end-banner" src="/assets/img/goodbye-banner.webp" alt="My avatar peeking over a glowing blue wave, trees behind" width="1360" height="480" loading="lazy" decoding="async">
-  <button class="bye" id="bye" type="button" lang="ja" aria-label="またね！ Tap to say bye another way"><span id="byeWord"><i>ま</i><i>た</i><i>ね</i><i>！</i></span></button>
-  <p class="bye-en"><span id="byeEn">see you next time</span> · <span lang="ja">見てくれてありがとう</span> thanks for stopping by</p>
-  <p class="bye-hint">psst, tap the letters</p>
+<footer class="end end-plain">
   <div class="end-row">
     <nav class="end-links" aria-label="More pages">
       <a href="/fm">NyaFM scrobbles</a>
@@ -133,8 +130,6 @@
   </div>
   <div class="lb-info"><b id="lbCap"></b><p class="lb-meta" id="lbMeta"></p></div>
 </dialog>
-
-<div class="hearts" id="hearts" aria-hidden="true"></div>
 
 <script src="/assets/photos.js" defer></script>
 <script src="/assets/bye.js" defer></script>
