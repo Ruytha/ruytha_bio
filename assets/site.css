@@ -1068,3 +1068,33 @@ html.gating, html.gating body { overflow: hidden; height: 100%; }   /* body clip
 .snap-next { right: -14px; }
 @media (hover: none) { .snap-btn { display: none; } .snap-track span { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .snap-track img { transition: none; } }
+
+/* ============================================================
+   My picture in 3D (assets/pfp3d.js): the canvas is bigger than the
+   circle so my head, elbow and the petals can lean out of the ring
+   ============================================================ */
+.me-3d { position: absolute; left: -32.5%; top: -32.5%; width: 165%; height: 165%; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+.me.d3 { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.me.d3.held { cursor: grabbing; }
+.me.d3 .me-3d { opacity: 1; }
+.me.d3 img { opacity: 0; transition: opacity 0.3s 0.2s; }
+.xmas .me.d3::after { display: none; }   /* the hat is part of the scene */
+
+/* ============================================================
+   My name in 3D (assets/name3d.js): every letter is a stack of slices
+   (<i>) inside a part that turns (<b>); the flat letter stays underneath,
+   see-through, to hold the spacing and the glow
+   ============================================================ */
+.name.in3d { perspective: 1000px; user-select: none; -webkit-user-select: none; }
+.name.in3d span { color: transparent; transform-style: preserve-3d; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.name.in3d b { position: absolute; inset: 0; font: inherit; transform-style: preserve-3d; transform: rotateX(9deg) rotateY(-13deg); }
+.name.in3d i {
+  position: absolute; inset: 0; font: inherit; font-style: normal; text-shadow: none; pointer-events: none;
+  color: color-mix(in srgb, var(--c, var(--ink)) var(--lit), #20164a);
+  -webkit-text-stroke: 0 currentColor; stroke-linejoin: round;
+}
+.name.in3d i.face {
+  inset: 0 -0.05em -0.3em 0;   /* room for the tail of the y */
+  background: linear-gradient(170deg, #fff 8%, var(--c, var(--ink)) 62%); -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-stroke-color: transparent;
+}
