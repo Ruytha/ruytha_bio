@@ -1,6 +1,6 @@
 /* the opening shared by the Studios home page and every product page:
    the name and what to press, a mark with a light behind it, and the plain facts */
-.open{--x:-.55;--y:-.62;--mark:url(img/studios/logo.svg);position:relative;overflow:hidden}
+.open{--x:-.55;--y:-.62;--mark:url(img/studios/logo.svg);position:relative;overflow-x:clip}
 .open>.w:first-child{min-height:min(74vh,700px);display:grid;grid-template:1fr auto auto 1fr/minmax(0,1fr) 300px minmax(0,1fr);grid-template-areas:". lamp ." "h lamp for" "act lamp for" ". lamp .";column-gap:32px;align-items:center}
 .open h1{grid-area:h;position:relative;z-index:1;font-size:clamp(48px,4.7vw,68px);line-height:.92}
 .open .acts{grid-area:act;position:relative;z-index:1;margin-top:32px;flex-wrap:nowrap}

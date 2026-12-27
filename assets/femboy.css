@@ -1,0 +1,39 @@
+/* what femboy mode adds, on the home pages and the new look page (assets/femboy.js makes the moving parts) */
+.fem-cat, .fem-sky { display: none; }
+.femboy { scrollbar-color: #ff8fc8 transparent; }
+.femboy ::selection { background: #ff8fc8; color: #2a0f1f; }
+.femboy body { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 3l5 17 4-6 7-2z' fill='%23ff8fc8' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 3, auto; }
+.femboy :is(a, button, summary, .btn) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M15 26C5 19 3 14 3 10a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 4-2 9-12 16z' fill='%23ff8fc8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") 15 12, pointer; }
+.femboy .h2 .ja::after { content: " ♡"; }
+
+/* hearts drifting up behind the page */
+.femboy .fem-sky { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.fem-sky span { position: absolute; left: var(--x); bottom: -60px; font: var(--s)/1 system-ui, sans-serif; color: var(--c); opacity: 0; animation: fem-rise var(--t) linear var(--d) infinite; }
+@keyframes fem-rise { 10%, 75% { opacity: var(--o); } to { transform: translate(var(--sway), calc(-100vh - 120px)) rotate(var(--r)); opacity: 0; } }
+
+/* the trail behind the mouse, and what a click throws out */
+.fem-bit { position: fixed; z-index: 90; pointer-events: none; font: 16px/1 system-ui, sans-serif; color: #ff8fc8; animation: fem-bit .9s ease-out forwards; }
+@keyframes fem-bit { from { transform: translate(-50%, -50%) scale(.4); } 25% { transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)) scale(.7); } }
+
+/* the cat in the corner */
+.femboy .fem-cat { display: block; position: fixed; right: 18px; bottom: 0; z-index: 40; width: 84px; height: 84px; padding: 0; border: 0; background: none; animation: fem-up .6s cubic-bezier(.34, 1.56, .64, 1) both; -webkit-tap-highlight-color: transparent; }
+.fem-cat svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.fem-cat .tail { transform-origin: 72px 88px; animation: fem-tail 2.4s ease-in-out infinite alternate; }
+.fem-cat .eyes { transform-origin: 50px 46px; animation: fem-blink 5s infinite; }
+.fem-cat:active svg { transform: scaleY(.92); transform-origin: 50% 100%; }
+.fem-cat .shut, .fem-cat.happy .eyes { display: none; }
+.fem-cat.happy .shut { display: block; }
+.fem-cat output { position: absolute; right: 60%; bottom: 88%; padding: 6px 12px; border-radius: 14px 14px 2px 14px; background: #ffd3e6; color: #4a1a33; font: 600 14px/1.3 system-ui, sans-serif; white-space: nowrap; opacity: 0; transition: opacity .2s; }
+.fem-cat.happy output { opacity: 1; }
+.femboy .end { padding-bottom: 104px; }   /* room for the cat under the last line */
+.femboy .me footer { padding-bottom: 104px; }
+@keyframes fem-up { from { transform: translateY(100%); } }
+@keyframes fem-tail { from { transform: rotate(-8deg); } to { transform: rotate(16deg); } }
+@keyframes fem-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
+
+.fem-say { position: fixed; left: 50%; bottom: 28px; z-index: 95; transform: translate(-50%, 20px); padding: 10px 18px; border-radius: 999px; background: #ffd3e6; color: #4a1a33; font: 600 15px/1.3 system-ui, sans-serif; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+.fem-say.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 640px) { .femboy .fem-cat { width: 64px; height: 64px; right: 10px; } }
+@media (prefers-reduced-motion: reduce) { .fem-sky { display: none !important; } .fem-cat, .fem-cat * { animation: none !important; } .fem-say { transition: none; } }
+@media print { .fem-cat, .fem-sky { display: none !important; } }

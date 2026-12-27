@@ -135,7 +135,7 @@ void main(){
   }
   const onRay = (px, py, z) => { const k = (DIST - z) / DIST; return [(px - CX) / R * k, (CY - py) / R * k, z]; };
 
-  function build(depth, meImg, bgImg, hatImg) {
+  function build(depth, meImg, bgImg, hatImg, earImg) {
     const c = document.createElement('canvas'); c.width = depth.width; c.height = depth.height;
     const cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(depth, 0, 0);
     const D = cx.getImageData(0, 0, c.width, c.height).data, n = c.width - 1;
@@ -151,6 +151,7 @@ void main(){
       const a = u * Math.PI * 2, t = -v * Math.PI * 2, r = 1.015 + Math.cos(t) * 0.034, x = Math.cos(a) * r, y = Math.sin(a) * r;
       return [x, y, Math.sin(t) * 0.034, (x * R + CX) / W, (CY - y * R) / H];
     });
+    mesh.ears = sheet(24, 24, (u, v) => [...onRay(u * W, v * H, 0.1), u, v]);   // cat ears for femboy mode, drawn on the same picture area
     mesh.bit = sheet(1, 1, (u, v) => [u * 2 - 1, v * 2 - 1, 0, u, v]);
     const ca = Math.cos(-0.62), sa = Math.sin(-0.62);
     mesh.hat = sheet(16, 16, (u, v) => {
@@ -159,6 +160,7 @@ void main(){
     });
     tex.me = texture(meImg); tex.bg = texture(bgImg);
     const h = document.createElement('canvas'); h.width = 480; h.height = 400; h.getContext('2d').drawImage(hatImg, 0, 0, 480, 400); tex.hat = texture(h);
+    const e = document.createElement('canvas'); e.width = e.height = 1024; e.getContext('2d').drawImage(earImg, 0, 0, 1024, 1024); tex.ears = texture(e);
     for (const k in FRAG) prog[k] = program(FRAG[k]);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
@@ -237,6 +239,7 @@ void main(){
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     use('bg', rot, size); put(mesh.bg, tex.bg);
     use('ring', rot, size); put(mesh.ring, tex.me);
+    if (look.kind === 2) { gl.disable(gl.DEPTH_TEST); use('hat', rot, size); put(mesh.ears, tex.ears); gl.enable(gl.DEPTH_TEST); }   // before me, so the hair covers where they start
     use('me', rot, size); put(mesh.me, tex.me);
     if (look.kind === 1) { gl.disable(gl.DEPTH_TEST); use('hat', rot, size); put(mesh.hat, tex.hat); gl.enable(gl.DEPTH_TEST); }
     if (idle) drawBits(rot, size, t, dt);
@@ -318,7 +321,7 @@ void main(){
 
   function start() {
     const dir = '/assets/img/pfp3d-';
-    Promise.all([image(dir + 'depth.png'), image(dir + 'me.webp'), image(dir + 'bg.webp'), image(HAT)]).then((all) => {
+    Promise.all([image(dir + 'depth.png'), image(dir + 'me.webp'), image(dir + 'bg.webp'), image(HAT), image('/assets/img/fem-ears.svg')]).then((all) => {
       canvas = document.createElement('canvas'); canvas.className = 'me-3d'; canvas.setAttribute('aria-hidden', 'true');
       gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
       if (!gl || gl.isContextLost()) return;

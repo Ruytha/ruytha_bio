@@ -5,7 +5,11 @@
   --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 html{background:var(--bg);color-scheme:dark}
-body{margin:0;color:var(--t1);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+body{margin:0;color:var(--t1);font:15px/1.55 var(--font);-webkit-font-smoothing:antialiased;
+  background:url(img/studios/contours.svg) 50% 0/1400px}   /* contour lines, a seamless tile kept dim enough to read over */
+@media(max-width:640px){body{background-size:950px}}
+.contours{display:none;position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.live-lines body{background:none}.live-lines .contours{display:block}   /* studios.js draws them live */
 img{display:block;max-width:100%}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--t1);outline-offset:3px;border-radius:4px}
@@ -120,7 +124,7 @@ main>section:first-child{border-top:0;padding-top:96px}
 .menu-btn span:first-child{translate:0 -4px}.menu-btn span:last-child{translate:0 4px}
 .menu-btn[aria-expanded=true] span:first-child{translate:0 0;rotate:45deg}
 .menu-btn[aria-expanded=true] span:last-child{translate:0 0;rotate:-45deg}
-.mnav{border-top:1px solid var(--line)}
+.mnav{border-top:1px solid var(--line);background:var(--bg)}
 .mnav .w{display:flex;flex-direction:column;padding:12px 0 24px}
 .mnav a:not(.btn){padding:14px 0;border-bottom:1px solid var(--line);font:700 28px/1.1 var(--display);text-decoration:none}
 .mnav a[aria-current]{color:var(--key)}
@@ -243,7 +247,9 @@ h1,h2,h3,.h2,.hero h1,.moves h3,.steps h3,.legal-body h2,.next b,.kit b,.facts b
 /* cuelight page: the product mark beside the name, a three-up row of stills */
 .product{display:flex;align-items:center;gap:.16em}
 .product-glyph{width:.84em;height:.84em;flex-shrink:0;background:currentColor;-webkit-mask:url(img/studios/cuelight/mark.svg) center/contain no-repeat;mask:url(img/studios/cuelight/mark.svg) center/contain no-repeat}
-.kit.three{grid-template-columns:repeat(3,1fr)}
+.kit.three{display:grid;gap:32px 48px;margin-top:48px;grid-template-columns:repeat(3,1fr)}
+.kit.three .mono{display:block;color:var(--t3)}
+.kit.three b{display:block;line-height:1.3}
 .kit.three b{font-size:clamp(20px,2vw,24px)}
 .kit.three .mono{margin:0 0 10px}
 @media(max-width:900px){.kit.three{grid-template-columns:1fr}.kit.three div{border-right:0}.kit.three div:last-child{border-bottom:0}}

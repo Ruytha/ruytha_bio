@@ -596,6 +596,7 @@ html[lang="ja"] .bar { gap: 14px; }
 .bye i:hover { translate: 0 -0.12em; rotate: -6deg; }
 .bye.wave i { animation: hop 0.6s var(--boing) calc(var(--n) * 70ms) both; }
 @keyframes hop { 40% { translate: 0 -0.22em; rotate: 8deg; } }
+.new-look { margin-top: 40px; }
 .bye-hint { margin: 10px 0 0; font-size: 14px; color: var(--muted); opacity: 0.7; }
 .petal { position: absolute; top: -40px; color: #ffc4e1; animation: fall var(--t) linear forwards; }
 @keyframes fall {
@@ -1010,7 +1011,7 @@ html[lang="ja"] .bar { gap: 14px; }
   width: min(calc(100% - 32px), 360px); text-align: center; padding: 32px 24px 20px; color: var(--ink);
   background: var(--ground); border: 1px solid var(--edge); border-radius: 28px;
 }
-body:has(.gate[open]) { overflow-x: clip; }   /* wide page parts would push the popup off centre on phones */
+body { overflow-x: clip; }   /* wide page parts made the page wider than the screen on phones, which pushed popups and the femboy cat off the side */
 .gate::backdrop { background: rgba(6, 8, 22, 0.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .gate img { width: 76px; height: 76px; border-radius: 50%; border: 2px solid var(--edge); display: block; margin: 0 auto 16px; }
 .gate h2 { margin: 0 0 6px; font: 800 22px/1.25 var(--display); color: var(--ink); }

@@ -45,6 +45,7 @@
       'i sync lyrics for spicy lyrics',
       'and i\'m learning japanese, がんばります'
     ];
+    var FEM = JA ? 'そして はい、 femboyです ♡' : 'and yes, i am a femboy ♡';   // one more line in femboy mode
     function set(line) {
       el.innerHTML = line.split(' ').map(function (w) { return '<span class="w">' + esc(w) + '</span>'; }).join(' ');
       return el.querySelectorAll('.w');
@@ -53,7 +54,7 @@
     var i = 0;
     function sing() {
       el.classList.remove('out');
-      var words = set(LINES[i % LINES.length]), t = 300;
+      var lines = root.classList.contains('femboy') ? LINES.concat(FEM) : LINES, words = set(lines[i % lines.length]), t = 300;
       words.forEach(function (w) {
         var dur = 160 + w.textContent.length * 45;     // longer words take longer, like a real sync
         w.style.setProperty('--dur', dur + 'ms');
