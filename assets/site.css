@@ -1005,35 +1005,24 @@ html[lang="ja"] .bar { gap: 14px; }
   .stat-stickers li:hover { rotate: var(--t); scale: 1; }
 }
 
-/* ── the "are you human?" screen (assets/gate.js) ── */
-#gate { display: none; }
-.gating #gate, #gate.leaving {
-  display: grid; place-items: center; position: fixed; inset: 0; z-index: 200; padding: 24px;
-  background:
-    radial-gradient(60% 40% at 15% -5%, var(--sky-a), transparent 70%),
-    radial-gradient(45% 35% at 95% 25%, var(--sky-b), transparent 70%),
-    var(--ground);
+/* ── the guestbook's "are you human?" popup (assets/gate.js) ── */
+.gate {
+  width: min(calc(100% - 32px), 360px); text-align: center; padding: 32px 24px 20px; color: var(--ink);
+  background: var(--ground); border: 1px solid var(--edge); border-radius: 28px;
 }
-#gate.leaving { opacity: 0; pointer-events: none; transition: opacity 0.6s var(--ease); }
-html.gating, html.gating body { overflow: hidden; height: 100%; }   /* body clips too, so wide page parts can't widen the screen on phones */
-.gating body > :not(#gate) { visibility: hidden; }
-.gate-card {
-  width: min(100%, 360px); text-align: center; padding: 32px 24px 24px;
-  background: var(--glass); border: 1px solid var(--edge); border-radius: 28px;
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-}
-.gate-card img { width: 76px; height: 76px; border-radius: 50%; border: 2px solid var(--edge); display: block; margin: 0 auto 16px; }
-.gate-card h1 { margin: 0 0 6px; font: 800 22px/1.25 var(--display); color: var(--ink); }
-.gate-card p { margin: 0; color: var(--muted); font-size: 15px; }
-#gateWidget { min-height: 65px; margin: 20px auto 0; display: flex; justify-content: center; }
-.gate-status { min-height: 1.6em; margin-top: 12px !important; font-size: 14px !important; }
-.gate-skip {
+body:has(.gate[open]) { overflow-x: clip; }   /* wide page parts would push the popup off centre on phones */
+.gate::backdrop { background: rgba(6, 8, 22, 0.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.gate img { width: 76px; height: 76px; border-radius: 50%; border: 2px solid var(--edge); display: block; margin: 0 auto 16px; }
+.gate h2 { margin: 0 0 6px; font: 800 22px/1.25 var(--display); color: var(--ink); }
+.gate p { margin: 0; color: var(--muted); font-size: 15px; }
+.gate-widget { min-height: 65px; margin: 20px -12px 0; display: flex; justify-content: center; }
+.gate .gate-status { min-height: 1.6em; margin-top: 12px; font-size: 14px; }
+.gate-btn {
   margin-top: 6px; background: none; border: 0; padding: 8px 12px; border-radius: 999px; cursor: pointer;
   color: var(--hot); font: 600 14px/1.4 var(--sans); text-decoration: underline; text-underline-offset: 3px;
 }
-.gate-skip:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
-.gate-skip[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { #gate.leaving { transition: none; } }
+.gate-btn:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+.gate-btn[hidden] { display: none; }
 
 /* ---------- photos strip on the home page: the newest photos, scroll or tap the arrows ---------- */
 .snaps .lede .arrow-link { color: var(--hot); margin-left: 6px; }

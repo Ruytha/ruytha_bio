@@ -266,16 +266,20 @@
       if (!online) return;
       var data = { name: form.elements.name.value.trim(), msg: msg.value.trim(), website: form.elements.website.value };
       if (!data.name || !data.msg) { say(tr('Add your name and a message first.', '名前とメッセージを入れてね。'), 'err'); return; }
-      submit.disabled = true; say(tr('Sticking your note on the wall…', 'ぺたっと貼っています…'));
-      fetch('/api/guestbook', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) })
+      submit.disabled = true; say('');
+      (window.ruythaHuman ? window.ruythaHuman() : Promise.resolve(''))      // the "are you human?" popup, assets/gate.js
+        .then(function (token) {
+          data.token = token; say(tr('Sticking your note on the wall…', 'ぺたっと貼っています…'));
+          return fetch('/api/guestbook', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+        })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
-          if (!res.ok) throw new Error((JA ? { missing: '名前とメッセージを入れてね。', blocked: 'リンクや一部の言葉は書けません。', slow_down: '書いたばかりです！ 1分ほど待ってね。' }[res.j.error] : res.j.message) || tr('Something went wrong. Try again in a bit.', 'うまくいきませんでした。少し待ってからもう一度どうぞ。'));
+          if (!res.ok) throw new Error((JA ? { missing: '名前とメッセージを入れてね。', blocked: 'リンクや一部の言葉は書けません。', slow_down: '書いたばかりです！ 1分ほど待ってね。', not_human: '人間かどうか確認できませんでした。もう一度どうぞ。' }[res.j.error] : res.j.message) || tr('Something went wrong. Try again in a bit.', 'うまくいきませんでした。少し待ってからもう一度どうぞ。'));
           if (res.j.entry) { entries.unshift(res.j.entry); draw(); }
           form.reset(); count.textContent = '0/160';
           say(res.j.pending ? tr('Thanks! Your note shows up once Ruytha has had a look ♡', 'ありがとう！ Ruythaが確認したら表示されます ♡') : tr('Signed! Thank you ♡', '書けました！ ありがとう ♡'), 'ok');
         })
-        .catch(function (err) { say(err.message, 'err'); })
+        .catch(function (err) { if (err.code === 'closed') say(''); else say(err.message, 'err'); })   // closing the popup keeps the note in the form
         .then(function () { submit.disabled = false; });
     });
   })();

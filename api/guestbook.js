@@ -4,7 +4,7 @@
  * Public:
  *   GET    /api/guestbook                     -> { entries: [{ id, name, msg, sticker, t }] } newest first
  *   GET    /api/guestbook?post=<slug>         -> { entries }   comments on one blog post, oldest first
- *   POST   /api/guestbook                     -> { entry } or { pending: true }   body: { name, msg, sticker, website, post? }
+ *   POST   /api/guestbook                     -> { entry } or { pending: true }   body: { name, msg, sticker, website, token, post? }
  *
  * Signed-in admins (same Clerk check as the admin panel):
  *   GET    /api/guestbook?admin=1             -> { settings, pending, comments }
@@ -16,6 +16,8 @@
  * Notes live in the same Upstash Redis store as /api/stats:
  *   KV_REST_API_URL / KV_REST_API_TOKEN   (or UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN)
  * Optional: GUESTBOOK_BLOCKED = comma-separated words that get a note rejected (added to the admin's list).
+ * Optional: TURNSTILE_SECRET_KEY = the Cloudflare Turnstile secret key. Once set, a guestbook note needs a valid token
+ *           from the "are you human?" popup (assets/gate.js). Blog comments have no popup, so they don't need one.
  * Optional: DISCORD_WEBHOOK_URL = a Discord channel webhook; with "ping" on, each new note is posted there.
  */
 const crypto = require('crypto');
@@ -67,6 +69,17 @@ function visitorKey(req) {
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
   // Only a hash is stored, and only for the cooldown.
   return 'guestbook:cooldown:' + crypto.createHash('sha256').update('gb:' + ip).digest('hex').slice(0, 32);
+}
+
+// True when Cloudflare says the token is good, or when no secret key is set.
+async function human(token) {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret) return true;
+  if (!token || typeof token !== 'string' || token.length > 2048) return false;
+  const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ secret, response: token })
+  });
+  return (await r.json()).success === true;
 }
 
 function parse(list) {
@@ -191,6 +204,7 @@ module.exports = async function handler(req, res) {
       const [set] = await run([['GET', SETTINGS]]);
       const settings = readSettings(set.result);
       if (blocked(name + ' ' + msg, settings)) { res.status(400).json({ error: 'blocked', message: 'Links and some words aren’t allowed here.' }); return; }
+      if (!post && !(await human(b.token))) { res.status(403).json({ error: 'not_human', message: 'Couldn’t check that you’re human. Try again.' }); return; }
 
       const [slot] = await run([['SET', visitorKey(req), '1', 'EX', COOLDOWN, 'NX']]);
       if (slot.result !== 'OK') { res.status(429).json({ error: 'slow_down', message: 'You just posted! Give it a minute.' }); return; }

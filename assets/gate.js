@@ -1,63 +1,78 @@
-/* The "are you human?" screen on the home page.
+/* The "are you human?" popup for the guestbook on the home page.
  *
- * The inline script in <head> adds html.gating before first paint, unless this browser passed in the last
- * 24 hours or it is a search engine or link-preview bot. This file then loads Cloudflare Turnstile into the
- * screen, and lifts the screen once Turnstile says the visitor is human.
+ * window.ruythaHuman() opens it, runs Cloudflare Turnstile and resolves with the token that /api/guestbook
+ * checks. It rejects with an error whose code is 'closed' when the visitor shuts the popup. Turnstile is only
+ * loaded the first time it is needed. A token works once, so every note gets its own check.
  *
- * It only covers the page: the HTML is still underneath, so it is a welcome screen more than a lock.
- * Set the site key as turnstileSiteKey in assets/config.js. */
+ * Set the site key as turnstileSiteKey in assets/config.js. Empty = no popup. */
 (function () {
-  var root = document.documentElement;
-  var gate = document.getElementById('gate');
-  if (!gate) return;
-  if (!root.classList.contains('gating')) { gate.remove(); return; }
-
-  var ja = root.lang === 'ja';
-  var key = (window.RUYTHA_CONFIG && window.RUYTHA_CONFIG.turnstileSiteKey) || '';
-  var status = gate.querySelector('.gate-status');
-  var skip = gate.querySelector('.gate-skip');
-  var done = false;
+  var ja = document.documentElement.lang === 'ja';
   var words = ja
-    ? { ok: '確認できました。ようこそ！', fail: 'うまく確認できませんでした。', retry: 'もう一度試しています…' }
-    : { ok: 'All good, welcome in!', fail: "That didn't work.", retry: 'Trying again…' };
+    ? { title: '人間かどうか確認しています', sub: 'すぐに終わります。', ok: '確認できました！', fail: 'うまく確認できませんでした。もう一度試すか、広告ブロッカーを切ってみてください。', retry: 'もう一度試す', cancel: 'キャンセル' }
+    : { title: "Just checking you're human", sub: 'Then your note goes up on the wall.', ok: 'All good!', fail: "That didn't work. Try again, or turn off your ad blocker for this site.", retry: 'Try again', cancel: 'Cancel' };
+  var loading = null;
 
-  function say(t) { status.textContent = t; }
-  function offerSkip() { skip.hidden = false; }
-
-  function enter(remember) {
-    if (done) return;
-    done = true;
-    if (remember) { try { localStorage.setItem('ruytha-human', String(Date.now())); } catch (e) {} }
-    gate.classList.add('leaving');           // keeps the screen up while it fades out over the page
-    root.classList.remove('gating');
-    var gone = function () { gate.remove(); };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) gone();
-    else { gate.addEventListener('transitionend', gone, { once: true }); setTimeout(gone, 900); }
-    var main = document.getElementById('main');
-    if (main) { main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); }
+  function load() {
+    if (window.turnstile) return Promise.resolve();
+    if (!loading) {
+      loading = new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        window.ruythaGateLoad = resolve;
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=ruythaGateLoad&render=explicit';
+        s.async = true;
+        s.onerror = function () { loading = null; s.remove(); reject(new Error('blocked')); };   // the next try loads it again
+        document.head.appendChild(s);
+      });
+    }
+    return loading;
   }
 
-  skip.addEventListener('click', function () { enter(false); });
-  setTimeout(offerSkip, 10000);              // never trap someone whose network or blocker stops Turnstile
+  window.ruythaHuman = function () {
+    var key = (window.RUYTHA_CONFIG && window.RUYTHA_CONFIG.turnstileSiteKey) || '';
+    if (!key) return Promise.resolve('');
 
-  if (!key) { enter(false); return; }        // no site key set yet: show the page as normal
+    return new Promise(function (resolve, reject) {
+      var pop = document.createElement('dialog');
+      pop.className = 'gate';
+      pop.setAttribute('aria-labelledby', 'gateTitle');
+      pop.innerHTML = '<img src="assets/img/avatar-180.png" alt="" width="76" height="76">' +
+        '<h2 id="gateTitle"></h2><p class="gate-sub"></p><div class="gate-widget"></div>' +
+        '<p class="gate-status" aria-live="polite"></p>' +
+        '<button class="gate-btn gate-retry" type="button" hidden></button><button class="gate-btn gate-cancel" type="button"></button>';
+      var status = pop.querySelector('.gate-status'), retry = pop.querySelector('.gate-retry'), cancel = pop.querySelector('.gate-cancel');
+      pop.querySelector('h2').textContent = words.title;
+      pop.querySelector('.gate-sub').textContent = words.sub;
+      retry.textContent = words.retry;
+      cancel.textContent = words.cancel;
+      var widget = null, token = '';
 
-  window.ruythaGateLoad = function () {
-    try {
-      window.turnstile.render('#gateWidget', {
-        sitekey: key,
-        theme: 'dark',
-        language: ja ? 'ja' : 'en',
-        callback: function () { say(words.ok); setTimeout(function () { enter(true); }, 500); },
-        'error-callback': function () { say(words.fail); offerSkip(); return true; },
-        'expired-callback': function () { say(words.retry); },
-        'timeout-callback': function () { say(words.retry); }
+      function fail() { status.textContent = words.fail; retry.hidden = false; }
+      function start() {
+        retry.hidden = true; status.textContent = '';
+        if (widget !== null) { window.turnstile.reset(widget); return; }
+        load().then(function () {
+          if (!pop.isConnected) return;      // closed while Turnstile was loading
+          widget = window.turnstile.render(pop.querySelector('.gate-widget'), {
+            sitekey: key,
+            theme: 'dark',
+            language: ja ? 'ja' : 'en',
+            callback: function (t) { token = t; retry.hidden = true; status.textContent = words.ok; setTimeout(function () { pop.close(); }, 500); },
+            'error-callback': function () { fail(); return true; }
+          });
+        }).catch(fail);
+      }
+
+      retry.addEventListener('click', start);
+      cancel.addEventListener('click', function () { pop.close(); });
+      pop.addEventListener('close', function () {          // Esc, Cancel and success all end here
+        if (widget !== null) window.turnstile.remove(widget);
+        pop.remove();
+        if (token) return resolve(token);
+        var err = new Error('closed'); err.code = 'closed'; reject(err);
       });
-    } catch (e) { say(words.fail); offerSkip(); }
+      document.body.appendChild(pop);
+      pop.showModal();
+      start();
+    });
   };
-  var s = document.createElement('script');
-  s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=ruythaGateLoad&render=explicit';
-  s.async = true;
-  s.onerror = function () { say(words.fail); offerSkip(); };
-  document.head.appendChild(s);
 })();
