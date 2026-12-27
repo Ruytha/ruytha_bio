@@ -176,6 +176,13 @@ main.wide{max-width:none}
 #empty p{margin:0 auto 1.3rem;max-width:36ch;color:var(--mu)}
 #empty a{color:var(--ac);text-decoration:none}
 #empty .tips{margin:1.4rem auto 0;font-size:.85rem;max-width:none}
+/* partner card */
+#empty .partner{display:inline-flex;align-items:center;gap:.75rem;margin-top:1.8rem;padding:.65rem 1rem .65rem .7rem;border:1px solid var(--ln);border-radius:16px;background:var(--sf);color:var(--tx);text-align:left;transition:background-color .15s}
+@media(hover:hover){#empty .partner:hover{background:color-mix(in srgb,var(--tx) 5%,var(--sf))}}
+.partner .pic{display:grid;place-items:center;flex-shrink:0;width:36px;height:36px;border-radius:10px;background:var(--fill)}
+#empty .partner .i{width:20px;height:20px;color:var(--flag);stroke-width:1.8}
+.partner small{display:block;font-size:.78rem;line-height:1.3;color:var(--mu)}
+.partner b{display:block;font-size:.95rem;line-height:1.3;font-weight:600}
 @keyframes riseIn{from{opacity:0;transform:translateY(10px)}}
 #doc.in{animation:riseIn .45s var(--ease)}
 #doc h1{margin:2.6rem 0 .3rem;font-size:clamp(2rem,6vw,3.2rem);line-height:1.05;letter-spacing:-.03em;overflow-wrap:anywhere}
@@ -358,6 +365,7 @@ textarea{width:100%;min-height:96px;resize:vertical;padding:.7rem .9rem;border:1
     <p>Drag it anywhere on this page. Everything stays on your device.</p>
     <button id="pick" class="primary">Choose File</button>
     <p class="tips">Select lyrics to raise a flag. Hold <kbd>Shift</kbd> while selecting to skip a step. <a href="https://ruytha.dev/tools/textflag/guide" target="_blank" rel="noopener">Read the guide</a></p>
+    <a class="partner" href="https://spicylyrics.org" target="_blank" rel="noopener"><span class="pic"><svg class="i" aria-hidden="true"><use href="#i-music"/></svg></span><span><small>Official partner with</small> <b>Spicy Lyrics</b></span></a>
   </section>
   <article id="doc" hidden>
     <h1 id="ttl"></h1><p class="cred" id="cred"></p><p class="stat" id="stat"></p>
