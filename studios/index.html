@@ -22,106 +22,138 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <link rel="stylesheet" href="../assets/studios.css">
+<link rel="stylesheet" href="../assets/studios-hero.css">
+<link rel="stylesheet" href="../assets/studios-home.css">
 </head>
-<body>
+<body class="home">
 <header class="nav">
   <div class="w">
     <a class="logo" href="/studios" aria-label="Ruytha Studios"><i class="logo-glyph" aria-hidden="true"></i><span aria-hidden="true">studios</span></a>
-    <nav class="links" aria-label="Pages"><a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a></nav>
+    <nav class="links" aria-label="Pages"><details class="drop"><summary>Software</summary><div class="drop-list"><a href="/studios/shutter"><b>Shutter</b><span>Frame-accurate review notes</span></a><a href="/studios/slate"><b>Slate</b><span>Shot lists and the take log</span></a><a href="/studios/cuelight"><b>Cuelight</b><span>Concert lights for Blender</span></a><a href="/studios/nyacube"><b>NyaCube</b><span>Every Blender in one place</span></a><a href="/studios/tools"><b>Tools</b><span>Timecode and storage maths</span></a></div></details><a href="/studios/services">Services</a></nav>
     <a class="btn solid" href="/studios/contact">Start a project</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Menu"><span></span><span></span></button>
   </div>
   <nav class="mnav" id="mnav" aria-label="Pages" hidden>
-    <div class="w"><a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a><a class="btn solid" href="/studios/contact">Start a project</a></div>
+    <div class="w"><a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/nyacube">NyaCube</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a><a class="btn solid" href="/studios/contact">Start a project</a></div>
   </nav>
 </header>
 
 <main>
-<header class="hero-bg">
-    <video class="reel-video" muted loop playsinline preload="metadata" poster="../assets/video/studios-hero.jpg" aria-hidden="true">
-      <source src="../assets/video/studios-hero.mp4" type="video/mp4">
-    </video>
-    <div class="hero-shade" aria-hidden="true"></div>
-    <div class="hero w">
+  <header class="open">
+    <div class="w">
       <h1>Stories, lit properly.</h1>
-      <p class="sub">Ruytha Studios is a small Australian studio for short films and music videos. Direction, lighting, editing and lyric sync, all under one roof.</p>
+      <button class="lamp" type="button" aria-pressed="false" aria-label="Light the logo">
+        <i class="glow far"></i><i class="glow near"></i><i class="grain"></i><i class="head"></i>
+        <svg viewBox="0 0 1391 1391"><defs><path id="hd" d="M648 8 L651 8 L652 12 L671 12 L672 16 L691 16 L692 20 L732 24 L736 28 L741 28 L748 36 L766 36 L768 40 L777 40 L780 44 L803 49 L804 52 L811 52 L812 56 L822 56 L824 60 L847 65 L848 68 L862 72 L864 76 L871 76 L872 80 L889 84 L892 88 L908 88 L912 92 L934 92 L936 96 L951 104 L952 108 L967 116 L968 120 L978 124 L984 132 L989 132 L1044 176 L1048 176 L1076 200 L1087 200 L1088 204 L1094 204 L1096 208 L1115 216 L1116 220 L1122 220 L1124 224 L1143 232 L1144 236 L1150 236 L1152 240 L1171 248 L1171 251 L1176 252 L1194 270 L1195 275 L1199 276 L1199 279 L1203 280 L1203 283 L1207 284 L1207 287 L1211 288 L1211 291 L1215 292 L1215 295 L1219 296 L1219 299 L1254 333 L1341 501 L1376 688 L1383 819 L1358 886 L1344 914 L1344 868 L1348 867 L1348 856 L1343 855 L1324 926 L1238 1064 L1222 1136 L1223 1179 L1231 1213 L1231 1228 L1227 1235 L1239 1257 L1220 1281 L1191 1271 L1160 1267 L1116 1244 L1105 1245 L1091 1235 L1041 1230 L1026 1246 L957 1240 L932 1259 L859 1302 L701 1361 L633 1375 L570 1381 L546 1383 L421 1365 L351 1339 L310 1318 L291 1303 L281 1299 L279 1295 L269 1291 L225 1243 L220 1228 L216 1227 L216 1220 L212 1219 L212 1212 L208 1211 L208 1204 L204 1202 L204 1192 L200 1191 L200 1180 L196 1179 L196 1172 L193 1171 L188 1148 L184 1145 L184 1136 L178 1133 L161 1140 L157 1139 L138 1119 L136 1084 L132 1083 L132 1048 L128 1047 L128 992 L124 988 L124 928 L120 926 L120 888 L116 885 L116 844 L112 843 L112 824 L108 821 L104 808 L100 806 L96 792 L92 791 L92 760 L86 761 L74 786 L28 860 L28 808 L32 807 L32 796 L36 795 L36 780 L40 779 L40 768 L44 767 L44 752 L48 751 L48 744 L24 729 L24 724 L20 721 L20 708 L16 707 L16 696 L12 692 L12 680 L8 678 L8 600 L12 599 L12 572 L16 571 L8 562 L8 548 L15 548 L16 544 L24 539 L24 532 L28 531 L28 524 L32 523 L32 512 L36 511 L36 504 L40 503 L40 496 L44 495 L44 484 L47 484 L48 480 L55 480 L72 460 L79 460 L96 440 L111 436 L112 432 L120 427 L124 396 L128 395 L128 388 L132 387 L132 376 L136 375 L136 368 L140 367 L140 356 L144 355 L144 348 L148 347 L148 340 L152 339 L152 328 L156 327 L156 320 L160 319 L160 308 L164 307 L164 300 L168 299 L168 292 L172 291 L172 280 L176 279 L176 272 L184 267 L184 260 L192 255 L192 248 L200 243 L200 236 L208 231 L208 224 L216 219 L220 204 L228 199 L228 192 L236 187 L236 180 L239 180 L256 160 L263 160 L268 152 L275 152 L284 140 L291 140 L296 132 L303 132 L312 120 L319 120 L324 112 L331 112 L332 108 L339 108 L340 104 L351 104 L352 100 L363 100 L364 96 L375 96 L376 92 L387 92 L388 88 L399 88 L400 84 L455 88 L456 84 L464 79 L464 72 L467 72 L476 60 L483 60 L484 56 L495 56 L496 52 L507 52 L508 48 L519 48 L520 44 L535 44 L536 40 L547 40 L548 36 L559 36 L560 32 L575 32 L576 28 L587 28 L588 24 L603 24 L604 20 L619 20 L620 16 L631 16 L632 12 L647 12Z"/>
+          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+          <mask id="rim" maskUnits="userSpaceOnUse" x="0" y="0" width="1391" height="1391"><use href="#hd" fill="#fff"/><g id="shade"><use href="#hd" fill="#000" filter="url(#soft)"/></g></mask></defs>
+          <use href="#hd" fill="#fff" mask="url(#rim)"/></svg>
+      </button>
+      <ul class="for">
+        <li><b>For short films</b></li>
+        <li><b>For music videos</b></li>
+        <li><b>For just one part,</b> like the edit</li>
+      </ul>
       <div class="acts"><a class="btn solid" href="/studios/contact">Start a project</a><a class="btn" href="/studios/services">See what we do</a></div>
     </div>
-    <button class="reel-toggle mono" type="button" aria-pressed="false" aria-label="Pause the background reel">Pause</button>
+    <nav class="w apps" aria-label="Studio software"><a href="/studios/shutter">shutter</a><a href="/studios/slate">slate</a><a href="/studios/cuelight">cuelight</a><a href="/studios/nyacube">nyacube</a><a href="/studios/tools">tools</a></nav>
   </header>
 
-  <div class="ticker" aria-hidden="true"><div class="ticker-track">
-    <span>Direction</span><span>Lighting</span><span>Editing</span><span>Animation</span><span>Lyric sync</span><span>Rigging</span><span>Motion graphics</span>
-    <span>Direction</span><span>Lighting</span><span>Editing</span><span>Animation</span><span>Lyric sync</span><span>Rigging</span><span>Motion graphics</span>
-  </div></div>
-
-  <section>
+  <section class="show">
     <div class="w">
-      <div data-r><h2 class="h2">How a project runs.</h2>
-      <p class="lead">Four steps, one point of contact the whole way through.</p></div>
-      <ol class="steps" data-r>
-        <li><span class="mono">01</span><h3>Talk</h3><p>You share the idea, the song or the story, and any references.</p></li>
-        <li><span class="mono">02</span><h3>Plan</h3><p>We agree on the look, the shots and what gets delivered.</p></li>
-        <li><span class="mono">03</span><h3>Make</h3><p>Direction, lighting and the edit, with check-ins along the way.</p></li>
-        <li><span class="mono">04</span><h3>Deliver</h3><p>Final files in the formats you need, ready to post.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <section>
-    <div class="w feature">
-      <div data-r><p class="eyebrow mono">Software</p>
-      <h2 class="h2">Built in‑house.</h2>
-      <p class="lead">Shutter is the studio's review app: frame-accurate notes for film and TV, exported as markers that drop straight into Resolve. Slate plans the shoot, Cuelight lights the show in Blender, and Tools does the maths.</p>
-      <div class="acts" style="margin-top:32px"><a class="btn solid" href="/studios/shutter">Explore Shutter</a><a class="btn" href="https://shutter.ruytha.dev/">shutter.ruytha.dev</a></div></div>
-      <figure class="screen" data-r>
-        <div class="screen-bar mono" aria-hidden="true"><i></i><i></i><i></i><span>shutter.ruytha.dev</span></div>
-        <img src="../assets/img/studios/shutter-review.jpg" width="1240" height="620" alt="Shutter paused on a foggy gas station frame, with numbered marks on the image and three matching review notes." loading="lazy" decoding="async">
-      </figure>
-    </div>
-  </section>
-
-  <section id="studio">
-    <div class="w">
-      <div data-r><h2 class="h2">The studio.</h2>
-      <p class="lead">The look of Ruytha Studios: one lit head, a lot of black, and a warm peach for the daytime.</p></div>
-      <figure class="intro" data-r>
-        <video muted loop playsinline preload="none" poster="../assets/video/studios-intro.jpg" aria-label="The Ruytha Studios intro: a spotlight clunks on and sweeps across the logo.">
-          <source src="../assets/video/studios-intro.mp4" type="video/mp4">
+      <h2 class="h2">The look you agree&nbsp;on is the look you get.</h2>
+      <figure class="pic reel">
+        <video class="reel-video" muted loop playsinline preload="metadata" poster="../assets/video/studios-reel.jpg" aria-label="The studio reel: scenes from music videos and Blender renders.">
+          <source src="../assets/video/studios-hero.mp4" type="video/mp4">
         </video>
+        <button class="reel-toggle" type="button" aria-pressed="false" aria-label="Pause the background reel">Pause</button>
       </figure>
-      <div class="gallery" data-r>
-        <img src="../assets/img/studios/brand/wide.jpg" width="1280" height="720" alt="Ruytha Studios promo card on black: Stories, lit properly." loading="lazy" decoding="async">
-        <img src="../assets/img/studios/brand/wide-peach.jpg" width="1280" height="720" alt="Ruytha Studios promo card in peach: Stories, lit properly." loading="lazy" decoding="async">
-        <img src="../assets/img/studios/brand/square.jpg" width="720" height="720" alt="Ruytha Studios square card on cream: Direction, Lighting, Editing, Lyric sync." loading="lazy" decoding="async">
-        <img src="../assets/img/studios/brand/square-peach.jpg" width="720" height="720" alt="Ruytha Studios square card in peach: Direction, Lighting, Editing, Lyric sync." loading="lazy" decoding="async">
+      <div class="side">
+        <p class="say"><b>The same hands</b> take it from first idea to final frame.</p>
+        <h3>Services</h3>
+        <ul><li>Direction</li><li>Lighting, in Blender and on set</li><li>Editing and motion</li><li>Lyric sync, to the syllable</li></ul>
+        <a class="btn" href="/studios/services">All services</a>
       </div>
     </div>
   </section>
 
-  <section id="partners">
+  <section class="show flip">
     <div class="w">
-      <div data-r><h2 class="h2">Partnered companies.</h2>
-      <p class="lead">The studios and makers Ruytha Studios works alongside.</p></div>
-      <ul class="partners" data-r>
-        <li><a class="partner" href="https://dysoprics.com" target="_blank" rel="noopener">
-          <img src="../assets/img/studios/partners/dysoprics.png" width="96" height="96" alt="" loading="lazy" decoding="async">
-          <div><h3>Dysoprics Technologies</h3><p>The portfolio and work of Totally, sometimes with friends through partnerships.</p><span class="mono partner-url">dysoprics.com ↗</span></div>
-        </a></li>
-      </ul>
+      <h2 class="h2">Notes that land on the exact frame.</h2>
+      <figure class="pic fade"><img src="../assets/img/studios/shutter-review.jpg" width="1240" height="620" alt="Shutter paused on a foggy gas station frame, with numbered marks on the image and three matching review notes." loading="lazy" decoding="async"></figure>
+      <div class="side">
+        <p class="say"><b>Shutter</b> turns review notes into markers that drop straight into Resolve.</p>
+        <h3>Features</h3>
+        <ul><li>Pin, box or draw on a frame</li><li>Footage stays on your computer</li><li>Computer, iPad or phone</li></ul>
+        <a class="btn" href="/studios/shutter">Explore Shutter</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="show">
+    <div class="w">
+      <h2 class="h2">Plan the shoot. Log every take.</h2>
+      <figure class="pic"><img src="../assets/img/studios/slate-plan.jpg" width="1264" height="472" alt="Slate showing a kitchen scene broken into three storyboarded shots, with the take log open on a phone." loading="lazy" decoding="async"></figure>
+      <div class="side">
+        <p class="say"><b>Slate</b> goes from the script to the take log, even with no signal.</p>
+        <h3>Features</h3>
+        <ul><li>Shot lists and storyboards</li><li>Call sheets you share as a link</li><li>One tap per take</li></ul>
+        <a class="btn" href="/studios/slate">Explore Slate</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage" aria-labelledby="stageH">
+    <div class="stage-pics" aria-hidden="true">
+      <img data-look="breakdown" src="../assets/img/studios/cuelight/breakdown.jpg" width="960" height="540" alt="" loading="lazy" decoding="async">
+      <img data-look="build" src="../assets/img/studios/cuelight/build.jpg" width="960" height="540" alt="" loading="lazy" decoding="async">
+      <img data-look="full" class="on" src="../assets/img/studios/cuelight/hero.jpg" width="1920" height="1080" alt="" loading="lazy" decoding="async">
+    </div>
+    <div class="w">
+      <div class="stage-top"><h2 class="h2" id="stageH">Light the whole show in Blender.</h2>
+      <p class="say"><b>Cuelight</b> locks concert lights to the song. It's free and open source.</p></div>
+      <div class="stage-end">
+        <div class="cues" role="group" aria-label="Part of the song"><button type="button" data-look="breakdown" aria-pressed="false">Breakdown</button><button type="button" data-look="build" aria-pressed="false">Build</button><button type="button" data-look="full" aria-pressed="true">Full band</button></div>
+        <p class="cue-say" role="status">Colour and lasers.</p>
+        <a class="btn" href="/studios/cuelight">Explore Cuelight</a>
+      </div>
     </div>
   </section>
 
   <section>
     <div class="w">
-      <ul class="next" data-r>
-        <li><a href="/studios/services"><span class="mono">Services</span><b>Four crafts, one set of hands</b><span aria-hidden="true">→</span></a></li>
-        <li><a href="/studios/shutter"><span class="mono">Software</span><b>Shutter, frame-accurate review notes</b><span aria-hidden="true">→</span></a></li>
-        <li><a href="/studios/slate"><span class="mono">Software</span><b>Slate, shot lists to the take log</b><span aria-hidden="true">→</span></a></li>
-        <li><a href="/studios/cuelight"><span class="mono">Software</span><b>Cuelight, concert lights for Blender</b><span aria-hidden="true">→</span></a></li>
-        <li><a href="/studios/tools"><span class="mono">Free</span><b>Tools, timecode and storage maths</b><span aria-hidden="true">→</span></a></li>
-        <li><a href="/studios/contact"><span class="mono">Contact</span><b>Start a project</b><span aria-hidden="true">→</span></a></li>
-      </ul>
+      <h2 class="h2">Also from the studio.</h2>
+      <div class="tiles">
+        <a class="tile big" href="/studios/nyacube"><img src="../assets/img/studios/nyacube/hero.jpg" width="1920" height="1080" alt="" loading="lazy" decoding="async"><span class="tile-t"><b>NyaCube</b><span>Every version of Blender, in one place. For Windows.</span></span></a>
+        <a class="tile tc" href="/studios/tools"><span class="code" aria-hidden="true">01:00:00;02</span><span class="tile-t"><b>Tools</b><span>Timecode, storage and crop maths. Free, no account.</span></span></a>
+        <figure class="tile intro"><video muted playsinline preload="none" poster="../assets/video/studios-intro.jpg" aria-label="The Ruytha Studios intro: a spotlight clunks on and sweeps across the logo."><source src="../assets/video/studios-intro.mp4" type="video/mp4"></video></figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="w run">
+      <h2 class="h2">How a project runs.</h2>
+      <ol>
+        <li><h3>Talk</h3><p>You share the idea, the song or the story, and any references.</p></li>
+        <li><h3>Plan</h3><p>We agree on the look, the shots and what gets delivered.</p></li>
+        <li><h3>Make</h3><p>Direction, lighting and the edit, with check-ins along the way.</p></li>
+        <li><h3>Deliver</h3><p>Final files in the formats you need, ready to post.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="partners" class="with">
+    <div class="w">
+      <h2>Partnered with</h2>
+      <a href="https://dysoprics.com" target="_blank" rel="noopener"><img src="../assets/img/studios/partners/dysoprics.png" width="64" height="64" alt="" loading="lazy" decoding="async"><span><b>Dysoprics Technologies</b><span>The portfolio and work of Totally, sometimes with friends through partnerships.</span></span></a>
+    </div>
+  </section>
+
+  <section class="last">
+    <div class="w">
+      <h2>Got a story waiting on a crew?</h2>
+      <div class="acts"><a class="btn solid" href="/studios/contact">Start a project</a><a class="btn" href="mailto:studios@ruytha.dev">studios@ruytha.dev</a></div>
     </div>
   </section>
 </main>
@@ -129,13 +161,15 @@
 <footer>
   <div class="w">
     <a class="logo" href="/studios" aria-label="Ruytha Studios"><i class="logo-glyph" aria-hidden="true"></i><span aria-hidden="true">studios</span></a>
-    <a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a>
+    <a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/nyacube">NyaCube</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a>
     <a href="/">Ruytha's site</a>
     <a href="/studios/legal">Legal</a>
     <small><a href="/legal/copyright">© 2026 Ruytha Studios</a> · Australia</small>
   </div>
 </footer>
 <script src="../assets/studios.js"></script>
+<script src="../assets/studios-hero.js"></script>
+<script src="../assets/studios-home.js"></script>
 <script src="../assets/smooth-scroll.js"></script>
 <script src="/assets/hit.js" defer></script>
 </body>

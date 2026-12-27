@@ -1,0 +1,101 @@
+/* the Ruytha Studios home page only. Tokens, type, nav, buttons and footer come from studios.css */
+.home section{border-top:0;padding:104px 0}
+.home .h2{max-width:none;font-size:clamp(34px,4.3vw,58px);text-wrap:balance}
+.home h1{text-wrap:balance}
+.say{margin:0;font-size:24px;line-height:1.3;letter-spacing:-.015em;color:var(--t3);text-wrap:pretty}
+.say b{font-weight:560;color:var(--t1)}
+
+/* one idea each: a headline over a big picture, the plain facts beside it */
+.show .w{display:grid;grid-template:"h ." auto "p s" auto/minmax(0,8.6fr) minmax(0,3.4fr);gap:40px 64px;align-items:center}
+.show.flip .w{grid-template:". h" auto "s p" auto/minmax(0,3.4fr) minmax(0,8.6fr)}
+.show .h2{grid-area:h}
+.show .pic{grid-area:p}
+.side{grid-area:s}
+.side h3{margin:32px 0 10px;font:400 15px/1.4 var(--font);letter-spacing:0;color:var(--t3)}
+.side ul{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:7px;font-size:16px;font-weight:500}
+.pic{position:relative;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg2)}
+.pic img,.pic video{display:block;width:100%;height:auto}
+.pic video{aspect-ratio:16/9;object-fit:cover}
+.pic.fade{border-bottom:0;-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
+.pic .reel-toggle{right:14px;bottom:14px;min-height:36px;font:500 14px/1 var(--font)}
+
+/* the scale change: the stage runs edge to edge, and the buttons play the song's cues */
+.home .stage{position:relative;padding:0;background:#000;overflow:hidden;margin:56px 0}
+.stage-pics,.stage-pics img{position:absolute;inset:0;width:100%;height:100%}
+.stage-pics img{object-fit:cover;object-position:50% 60%;opacity:0;transition:opacity .5s var(--out)}
+.stage-pics img.on{opacity:1}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--bg) 5%,rgba(10,10,10,.72) 24%,transparent 48%,transparent 74%,var(--bg))}
+.stage .w{position:relative;z-index:1;min-height:min(100vh,900px);display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:72px 0 56px}
+.stage-top{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:24px 64px;align-items:end}
+.stage .say{color:var(--t2)}
+.stage-end{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.stage-end .btn{margin-left:auto;background:var(--bg)}
+.cues{display:flex;padding:4px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.cues button{min-height:40px;padding:0 16px;border:0;border-radius:6px;background:none;color:var(--t2);font:560 16px/1 var(--font);cursor:pointer;transition:background .15s,color .15s}
+.cues button:hover{color:var(--t1)}
+.cues button[aria-pressed=true]{background:var(--t1);color:var(--bg)}
+.cue-say{margin:0;font-size:16px;color:var(--t2)}
+
+/* one large tile, two small */
+.tiles{display:grid;grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:48px;height:600px}
+.tile{position:relative;margin:0;display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000;color:var(--t1);text-decoration:none;transition:border-color .2s}
+a.tile:hover{border-color:var(--line2)}
+.tile.big{grid-row:span 2}
+.tile img,.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile.big img{object-position:88% 50%;transition:scale .8s var(--out)}
+.tile.big:hover img{scale:1.03}
+.tile.big::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.85) 88%)}
+.tile-t{position:absolute;z-index:1;left:24px;right:24px;bottom:22px;display:grid;gap:4px;font-size:16px;color:var(--t2)}
+.tile-t b{font:900 26px/1.1 var(--display);font-stretch:112%;letter-spacing:-.04em;color:var(--t1)}
+.code{position:absolute;left:24px;top:26px;font:600 clamp(36px,4.9vw,66px)/1 var(--mono);letter-spacing:-.05em;white-space:nowrap}
+.home .tile.intro{border-radius:12px}
+.intro video{aspect-ratio:auto}
+
+/* how it runs: one line through four steps */
+.run{display:grid;grid-template-columns:minmax(0,4.8fr) minmax(0,7.2fr);gap:48px 64px;align-items:start}
+.run ol{list-style:none;margin:0;padding:0}
+.run li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px 32px;align-items:baseline;padding:22px 0;border-bottom:1px solid var(--line)}
+.run li:first-child{padding-top:4px}
+.run li:last-child{border-bottom:0}
+.run h3{font-size:clamp(28px,3vw,40px);line-height:1.05}
+.run p{margin:0;text-wrap:balance;font-size:17px;color:var(--t2)}
+
+.home .with{padding:40px 0}
+.with .w{display:flex;align-items:center;gap:24px 64px;flex-wrap:wrap}
+.with h2{font:400 17px/1.4 var(--font);letter-spacing:0;color:var(--t3)}
+.with a{display:flex;align-items:center;gap:18px;text-decoration:none}
+.with img{border-radius:14px}
+.with a b{display:block;font:900 24px/1.2 var(--display);font-stretch:112%;letter-spacing:-.04em}
+.with a>span>span{color:var(--t2);font-size:16px}
+.with a:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+
+.home .last{padding:120px 0 144px}
+.last h2{font-size:clamp(46px,8vw,108px);line-height:.94;text-wrap:balance}
+.last .acts{margin-top:44px}
+
+@media(prefers-reduced-motion:reduce){.stage-pics img,.tile.big img{transition:none}}
+@media(max-width:1080px){
+  .show .w,.show.flip .w{gap:32px 40px}
+}
+@media(max-width:820px){
+  .home section{padding:72px 0}
+  .show .w,.show.flip .w{grid-template:"h" "p" "s"/minmax(0,1fr);gap:28px}
+  .show .side{display:grid;gap:0}
+  .side .btn{justify-self:start}
+  .run,.stage-top{grid-template-columns:minmax(0,1fr)}
+  .tiles{grid-template:auto/minmax(0,1fr);height:auto}
+  .tile{height:240px}.tile.big{height:420px;grid-row:auto}
+  .home .last{padding:88px 0 104px}
+}
+@media(max-width:640px){
+  .say{font-size:22px}
+  /* the picture gets its own band between the words and the buttons */
+  .stage .w{min-height:0;gap:84vw;padding:56px 0}
+  .stage-pics,.stage::after{inset:auto 0 184px;height:84vw}
+  .stage::after{background:linear-gradient(var(--bg),transparent 22%,transparent 80%,var(--bg))}
+  .home .stage{background:var(--bg)}
+  .stage-end .btn{margin-left:0}
+  .cues{width:100%}.cues button{flex:1;padding:0 6px}
+  .run li{grid-template-columns:minmax(0,1fr)}
+  .with a{align-items:flex-start}
+}

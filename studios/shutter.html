@@ -22,34 +22,42 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <link rel="stylesheet" href="../assets/studios.css">
+<link rel="stylesheet" href="../assets/studios-hero.css">
 </head>
 <body>
 <header class="nav">
   <div class="w">
     <a class="logo" href="/studios" aria-label="Ruytha Studios"><i class="logo-glyph" aria-hidden="true"></i><span aria-hidden="true">studios</span></a>
-    <nav class="links" aria-label="Pages"><a href="/studios/services">Services</a><a href="/studios/shutter" aria-current="page">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a></nav>
+    <nav class="links" aria-label="Pages"><details class="drop"><summary class="here">Software</summary><div class="drop-list"><a href="/studios/shutter" aria-current="page"><b>Shutter</b><span>Frame-accurate review notes</span></a><a href="/studios/slate"><b>Slate</b><span>Shot lists and the take log</span></a><a href="/studios/cuelight"><b>Cuelight</b><span>Concert lights for Blender</span></a><a href="/studios/nyacube"><b>NyaCube</b><span>Every Blender in one place</span></a><a href="/studios/tools"><b>Tools</b><span>Timecode and storage maths</span></a></div></details><a href="/studios/services">Services</a></nav>
     <a class="btn solid" href="/studios/contact">Start a project</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Menu"><span></span><span></span></button>
   </div>
   <nav class="mnav" id="mnav" aria-label="Pages" hidden>
-    <div class="w"><a href="/studios/services">Services</a><a href="/studios/shutter" aria-current="page">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a><a class="btn solid" href="/studios/contact">Start a project</a></div>
+    <div class="w"><a href="/studios/services">Services</a><a href="/studios/shutter" aria-current="page">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/nyacube">NyaCube</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a><a class="btn solid" href="/studios/contact">Start a project</a></div>
   </nav>
 </header>
 
 <main>
-  <section>
+  <header class="open product-open shutter">
     <div class="w">
-      <div data-r><p class="eyebrow mono">Software · shutter.ruytha.dev</p>
-      <h1 class="h2">Shutter.</h1>
-      <p class="lead">Frame-accurate review notes for film and TV. Park on a frame, pin it, box it or draw on it, then hand your editor a marker list that drops straight into Resolve.</p>
-      <div class="acts" style="margin-top:32px"><a class="btn solid" href="https://shutter.ruytha.dev/sign-up/">Start a review</a><a class="btn" href="https://shutter.ruytha.dev/">Visit shutter.ruytha.dev</a></div></div>
+      <div class="name"><h1>Shutter.</h1><p>Review notes for film and TV, on the exact frame.</p></div>
+      <button class="lamp" type="button" aria-pressed="false" aria-label="Light the Shutter logo">
+        <i class="glow far"></i><i class="glow near"></i><i class="grain"></i><i class="head"></i>
+        <svg viewBox="0 0 1391 1391"><defs><g id="hd" transform="scale(43.46875)"><path fill-rule="evenodd" d="M16 1a15 15 0 1 1 0 30a15 15 0 1 1 0-30ZM23.07 8.93A10 10 0 0 0 8.93 23.07Z"/><circle cx="16" cy="16" r="2.2"/></g>
+          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+          <mask id="rim" maskUnits="userSpaceOnUse" x="0" y="0" width="1391" height="1391"><use href="#hd" fill="#fff"/><g id="shade"><use href="#hd" fill="#000" filter="url(#soft)"/></g></mask></defs>
+          <use href="#hd" fill="#fff" mask="url(#rim)"/></svg>
+      </button>
+      <ul class="for"><li><b>Pin, box or draw</b> on the frame</li><li><b>Your footage</b> stays on your drive</li><li><b>Markers</b> drop straight into Resolve</li></ul>
+      <div class="do"><div class="acts"><a class="btn solid" href="https://shutter.ruytha.dev/sign-up/">Start a review</a><a class="btn" href="https://shutter.ruytha.dev/">Visit Shutter</a></div><p class="fine">One account for every Ruytha Studios app.</p></div>
     </div>
-  </section>
+    <nav class="w apps" aria-label="Studio software"><a href="/studios/shutter" aria-current="page">shutter</a><a href="/studios/slate">slate</a><a href="/studios/cuelight">cuelight</a><a href="/studios/nyacube">nyacube</a><a href="/studios/tools">tools</a></nav>
+  </header>
 
   <div class="w shot-lead">
       <figure class="screen" data-r>
         <div class="screen-bar mono" aria-hidden="true"><i></i><i></i><i></i><span>shutter.ruytha.dev</span></div>
-        <img src="../assets/img/studios/shutter-review.jpg" width="1240" height="620" alt="Shutter paused on a foggy gas station frame, with a numbered box, pin and drawn line on the image and three matching notes tagged Color, Framing and VFX." loading="lazy" decoding="async">
+        <img src="../assets/img/studios/shutter-review.jpg" width="1240" height="620" alt="Shutter paused on a foggy gas station frame, with a numbered box, pin and drawn line on the image and three matching notes tagged Color, Framing and VFX." decoding="async">
         <figcaption class="mono">The review screen: three marks on one frame, each with its own note.</figcaption>
       </figure>
   </div>
@@ -125,13 +133,14 @@
 <footer>
   <div class="w">
     <a class="logo" href="/studios" aria-label="Ruytha Studios"><i class="logo-glyph" aria-hidden="true"></i><span aria-hidden="true">studios</span></a>
-    <a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a>
+    <a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/nyacube">NyaCube</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a>
     <a href="/">Ruytha's site</a>
     <a href="/studios/legal">Legal</a>
     <small><a href="/legal/copyright">© 2026 Ruytha Studios</a> · Australia</small>
   </div>
 </footer>
 <script src="../assets/studios.js"></script>
+<script src="../assets/studios-hero.js"></script>
 <script src="../assets/smooth-scroll.js"></script>
 <script src="/assets/hit.js" defer></script>
 </body>

@@ -22,34 +22,42 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
 <link rel="stylesheet" href="../assets/studios.css">
+<link rel="stylesheet" href="../assets/studios-hero.css">
 </head>
 <body>
 <header class="nav">
   <div class="w">
     <a class="logo" href="/studios" aria-label="Ruytha Studios"><i class="logo-glyph" aria-hidden="true"></i><span aria-hidden="true">studios</span></a>
-    <nav class="links" aria-label="Pages"><a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/tools" aria-current="page">Tools</a><a href="/studios/contact">Contact</a></nav>
+    <nav class="links" aria-label="Pages"><details class="drop"><summary class="here">Software</summary><div class="drop-list"><a href="/studios/shutter"><b>Shutter</b><span>Frame-accurate review notes</span></a><a href="/studios/slate"><b>Slate</b><span>Shot lists and the take log</span></a><a href="/studios/cuelight"><b>Cuelight</b><span>Concert lights for Blender</span></a><a href="/studios/nyacube"><b>NyaCube</b><span>Every Blender in one place</span></a><a href="/studios/tools" aria-current="page"><b>Tools</b><span>Timecode and storage maths</span></a></div></details><a href="/studios/services">Services</a></nav>
     <a class="btn solid" href="/studios/contact">Start a project</a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Menu"><span></span><span></span></button>
   </div>
   <nav class="mnav" id="mnav" aria-label="Pages" hidden>
-    <div class="w"><a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/tools" aria-current="page">Tools</a><a href="/studios/contact">Contact</a><a class="btn solid" href="/studios/contact">Start a project</a></div>
+    <div class="w"><a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/nyacube">NyaCube</a><a href="/studios/tools" aria-current="page">Tools</a><a href="/studios/contact">Contact</a><a class="btn solid" href="/studios/contact">Start a project</a></div>
   </nav>
 </header>
 
 <main>
-  <section>
+  <header class="open product-open tools">
     <div class="w">
-      <div data-r><p class="eyebrow mono">Software · tools.ruytha.dev · Free</p>
-      <h1 class="h2">Tools.</h1>
-      <p class="lead">Every number a shoot needs. Timecode maths that gets drop-frame right, timecode to frames and back, storage for a shoot in ProRes, and the crop for any aspect ratio. Free, no account, worked out on your device.</p>
-      <div class="acts" style="margin-top:32px"><a class="btn solid" href="https://tools.ruytha.dev/">Open the calculators</a></div></div>
+      <div class="name"><h1>Tools.</h1><p>Every number a shoot needs.</p></div>
+      <button class="lamp" type="button" aria-pressed="false" aria-label="Light the Tools logo">
+        <i class="glow far"></i><i class="glow near"></i><i class="grain"></i><i class="head"></i>
+        <svg viewBox="0 0 1391 1391"><defs><g id="hd" transform="scale(43.46875)"><path fill-rule="evenodd" d="M2 5.2Q2 1.8 4.4 4.2L27.8 27.6Q30.2 30 26.8 30H5Q2 30 2 27ZM8 15.6Q8 14.4 8.85 15.25L16.75 23.15Q17.6 24 16.4 24H9Q8 24 8 23Z"/></g>
+          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter>
+          <mask id="rim" maskUnits="userSpaceOnUse" x="0" y="0" width="1391" height="1391"><use href="#hd" fill="#fff"/><g id="shade"><use href="#hd" fill="#000" filter="url(#soft)"/></g></mask></defs>
+          <use href="#hd" fill="#fff" mask="url(#rim)"/></svg>
+      </button>
+      <ul class="for"><li><b>Timecode</b> that gets drop-frame right</li><li><b>Storage</b> for a shoot in ProRes</li><li><b>The crop</b> for any aspect ratio</li></ul>
+      <div class="do"><div class="acts"><a class="btn solid" href="https://tools.ruytha.dev/">Open the calculators</a></div><p class="fine">Free, no account. Worked out on your device.</p></div>
     </div>
-  </section>
+    <nav class="w apps" aria-label="Studio software"><a href="/studios/shutter">shutter</a><a href="/studios/slate">slate</a><a href="/studios/cuelight">cuelight</a><a href="/studios/nyacube">nyacube</a><a href="/studios/tools" aria-current="page">tools</a></nav>
+  </header>
 
   <div class="w shot-lead">
       <figure class="screen" data-r>
         <div class="screen-bar mono" aria-hidden="true"><i></i><i></i><i></i><span>tools.ruytha.dev</span></div>
-        <img src="../assets/img/studios/tools-results.jpg" width="1264" height="354" alt="Three results from Tools: 00:59:59;28 plus 4 frames giving 01:00:00;02 in 29.97 drop-frame, 634 GB of ProRes 422 HQ for two hours of UHD, and a 3840 by 1606 crop for 2.39:1." loading="lazy" decoding="async">
+        <img src="../assets/img/studios/tools-results.jpg" width="1264" height="354" alt="Three results from Tools: 00:59:59;28 plus 4 frames giving 01:00:00;02 in 29.97 drop-frame, 634 GB of ProRes 422 HQ for two hours of UHD, and a 3840 by 1606 crop for 2.39:1." decoding="async">
         <figcaption class="mono">Drop-frame timecode, a storage estimate and a 2.39:1 crop.</figcaption>
       </figure>
   </div>
@@ -92,13 +100,14 @@
 <footer>
   <div class="w">
     <a class="logo" href="/studios" aria-label="Ruytha Studios"><i class="logo-glyph" aria-hidden="true"></i><span aria-hidden="true">studios</span></a>
-    <a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a>
+    <a href="/studios/services">Services</a><a href="/studios/shutter">Shutter</a><a href="/studios/slate">Slate</a><a href="/studios/cuelight">Cuelight</a><a href="/studios/nyacube">NyaCube</a><a href="/studios/tools">Tools</a><a href="/studios/contact">Contact</a>
     <a href="/">Ruytha's site</a>
     <a href="/studios/legal">Legal</a>
     <small><a href="/legal/copyright">© 2026 Ruytha Studios</a> · Australia</small>
   </div>
 </footer>
 <script src="../assets/studios.js"></script>
+<script src="../assets/studios-hero.js"></script>
 <script src="../assets/smooth-scroll.js"></script>
 <script src="/assets/hit.js" defer></script>
 </body>

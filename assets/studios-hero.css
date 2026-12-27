@@ -1,0 +1,73 @@
+/* the opening shared by the Studios home page and every product page:
+   the name and what to press, a mark with a light behind it, and the plain facts */
+.open{--x:-.55;--y:-.62;--mark:url(img/studios/logo.svg);position:relative;overflow:hidden}
+.open>.w:first-child{min-height:min(74vh,700px);display:grid;grid-template:1fr auto auto 1fr/minmax(0,1fr) 300px minmax(0,1fr);grid-template-areas:". lamp ." "h lamp for" "act lamp for" ". lamp .";column-gap:32px;align-items:center}
+.open h1{grid-area:h;position:relative;z-index:1;font-size:clamp(48px,4.7vw,68px);line-height:.92}
+.open .acts{grid-area:act;position:relative;z-index:1;margin-top:32px;flex-wrap:nowrap}
+.open .btn{white-space:nowrap}
+.for{grid-area:for;position:relative;z-index:1;justify-self:end;list-style:none;margin:0;padding:0;display:grid;gap:14px;font-size:18px;color:var(--t3)}
+.for b{font-weight:500;color:var(--t1)}
+.lamp{grid-area:lamp;position:relative;width:100%;max-width:300px;aspect-ratio:1;margin:auto}
+.lamp>*{position:absolute;inset:0;width:100%;height:100%}
+.glow{will-change:transform}
+.glow::before,.lamp .head{content:"";position:absolute;inset:0;-webkit-mask:var(--mark) center/contain no-repeat;mask:var(--mark) center/contain no-repeat}
+.glow::before{background:#fff}
+.glow.far{filter:blur(70px);opacity:.42;transform:translate(calc(var(--x)*46px),calc(var(--y)*46px)) scale(1.12)}
+.glow.near{filter:blur(15px);opacity:.75;transform:translate(calc(var(--x)*13px),calc(var(--y)*13px))}
+.lamp .head{background:var(--bg);scale:.988}   /* a hair smaller, so its edge never shows outside the lit rim */
+/* film grain: specks of the page colour over the glow, so it shows only where there is light */
+.lamp .grain{inset:-110%;width:auto;height:auto;opacity:.5;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .039 0 0 0 0 .039 0 0 0 0 .039 2.4 0 0 0 -.9'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23g)'/%3E%3C/svg%3E")}
+.open .for,.open .acts{position:relative;z-index:1}
+.lamp svg{opacity:.95}
+/* the lamp is a button: a click brings the light round to the front */
+button.lamp{display:block;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:scale .25s var(--out)}
+button.lamp:active{scale:.97}
+.glow{transition:opacity .9s var(--out)}
+.lamp[aria-pressed=true] .far{opacity:.62}
+@media(prefers-reduced-motion:reduce){button.lamp,.glow{transition:none}button.lamp:active{scale:none}}
+.apps{display:flex;justify-content:space-between;gap:12px 32px;padding:28px 0 32px}
+.apps a{font:900 24px/1.2 var(--display);font-stretch:112%;letter-spacing:-.045em;color:var(--t3);text-decoration:none;padding:6px 0;transition:color .2s}
+.apps a:hover{color:var(--t1)}
+
+/* product pages: their own mark, one sentence under the name, and the small print under the buttons */
+.open.shutter{--mark:url(img/studios/shutter-mark.svg)}
+.open.slate{--mark:url(img/studios/slate-mark.svg)}
+.open.cuelight{--mark:url(img/studios/cuelight/mark.svg)}
+.open.nyacube{--mark:url(img/studios/nyacube/mark.svg?v=2)}
+.open.tools{--mark:url(img/studios/tools-mark.svg)}
+.product-open button.lamp{border-radius:24px;max-width:270px}
+.open .name{grid-area:h;position:relative;z-index:1}
+.open .name p{margin:20px 0 0;max-width:24ch;font-size:20px;line-height:1.35;color:var(--t2);text-wrap:balance}
+.open .do{grid-area:act;position:relative;z-index:1}
+.open .do .acts{margin-top:28px}
+.open .fine{margin:16px 0 0;max-width:40ch;font-size:15px;color:var(--t3);text-wrap:balance}
+.product-open .for li{text-wrap:balance}
+.apps a[aria-current]{color:var(--t1)}
+.shot-lead .wide{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
+
+@media(prefers-reduced-motion:no-preference){
+  .open h1,.open .name p,.open .do,.home .open .acts,.for,.apps{animation:up .9s var(--out) both}
+  .open .name p{animation-delay:.05s}.open .do,.home .open .acts{animation-delay:.08s}.for{animation-delay:.16s}.apps{animation-delay:.24s}
+  .glow,.lamp svg{animation:lamp-on .9s .25s both}
+  @keyframes lamp-on{0%{opacity:0}12%{opacity:.5}20%{opacity:.08}}
+}
+@media(max-width:1080px){
+  .open>.w:first-child{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:". lamp" "h lamp" "act lamp" "for lamp"}
+  .for{justify-self:start;margin:36px 0 48px;grid-auto-flow:column;gap:28px;font-size:16px}
+}
+@media(max-width:1080px){.product-open .for{grid-auto-flow:row;gap:8px}}
+@media(max-width:820px){.for{grid-auto-flow:row;gap:8px}}
+@media(max-width:640px){
+  /* phones: the light first, then the words, centred like the mark */
+  .open>.w:first-child{min-height:0;grid-template:auto/minmax(0,1fr);grid-template-areas:"lamp" "h" "for" "act";padding:56px 0 48px;text-align:center}
+  .lamp{max-width:210px}
+  .open h1{margin-top:48px;font-size:clamp(38px,13.4vw,64px)}
+  .for{justify-self:center;margin:24px 0 0;grid-auto-flow:row;gap:6px;font-size:17px}
+  .open .acts{flex-direction:column;margin-top:28px}
+  .open .btn{justify-content:center}
+  .apps{justify-content:center;flex-wrap:wrap;gap:4px 24px;padding:20px 0 24px}
+  .apps a{font-size:21px;padding:8px 0}
+  .open .name{margin-top:44px}.open .name h1{margin-top:0}
+  .open .name p,.open .fine{margin-left:auto;margin-right:auto}
+  .product-open button.lamp{max-width:180px}
+}
