@@ -82,6 +82,14 @@
       ]
     },
     {
+      "source": "/assets/fonts/(.*).woff2",
+      "headers": [{ "key": "cache-control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/assets/fonts/(.*).css",
+      "headers": [{ "key": "cache-control", "value": "public, max-age=604800" }]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
