@@ -77,6 +77,10 @@ module.exports = async function handler(req, res) {
   if (String(req.query.id || '') === 'go') return go(req, res, url, token);
   if (String(req.query.id || '') === 'links') return links(req, res, url, token);
   if (String(req.query.id || '') === 'ncs') return ncs(req, res, (commands) => pipe(url, token, commands));   // /api/ncs
+  if (String(req.query.id || '') === 'ncs-switch') {   // on/off, from the admin
+    if (!(await requireAuth(req, res))) return;
+    return ncs.adminSwitch(req, res, (commands) => pipe(url, token, commands));
+  }
 
   const id = String(req.query.id || '');
   if (!IDS.has(id)) {

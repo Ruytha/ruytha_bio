@@ -669,6 +669,7 @@
           <div class="card"><h3>Blog <button class="more" data-go="blog">Manage →</button></h3><ul class="mini-list" id="ovPosts"><li class="empty-mini">Loading…</li></ul></div>
           <div class="card"><h3>Quick switches</h3>
             <div class="toggle-row"><div><b>🎄 Christmas theme</b><p class="muted" id="ovXmasState">Checking…</p></div><button class="btn secondary small" data-go="theme">Change</button></div>
+            <div class="toggle-row" style="margin-top:14px"><div><b>🎧 NCS song of the day</b><p class="muted" id="ovNcsState" aria-live="polite">Checking…</p></div><button class="switch" id="ncsSwitch" type="button" role="switch" aria-checked="false" aria-label="NCS song of the day" disabled><span></span></button></div>
           </div>
         </div>
 
@@ -1272,7 +1273,31 @@
     fetch('/api/stats?id=theme', {cache: 'no-store'}).then(r => r.json()).then(d => {
       $id('ovXmasState').textContent = d.theme === 'christmas' ? 'On: visitors see snow and lights.' : 'Off.';
     }).catch(() => { $id('ovXmasState').textContent = 'Couldn’t check.'; });
+    loadNcs();
   }
+  const ncsSwitch = $id('ncsSwitch'), ncsState = $id('ovNcsState');
+  function showNcs(on, note){
+    ncsSwitch.setAttribute('aria-checked', String(on));
+    ncsSwitch.disabled = false;
+    ncsState.textContent = (on ? 'On: showing on the main page.' : 'Off: hidden from the main page.') + (note || '');
+  }
+  async function loadNcs(){
+    try { showNcs((await apiGet('/api/stats?id=ncs-switch')).on); }
+    catch(e) { ncsSwitch.disabled = true; ncsState.textContent = 'Couldn’t check: ' + e.message; }
+  }
+  ncsSwitch.addEventListener('click', async () => {
+    const was = ncsSwitch.getAttribute('aria-checked') === 'true';
+    ncsSwitch.disabled = true;
+    ncsState.textContent = 'Saving…';
+    try {
+      const {on} = await apiSend('/api/stats?id=ncs-switch', 'POST', {on: !was});
+      showNcs(on, ' Visitors see the change in a minute or two.');
+      setActivity('NCS song of the day switched ' + (on ? 'on.' : 'off.'));
+    } catch(e) {
+      showNcs(was);
+      ncsState.textContent = 'Couldn’t save: ' + e.message;
+    }
+  });
   async function loadMusic(){
     const box = $id('ovMusic');
     try {
