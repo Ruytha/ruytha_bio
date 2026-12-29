@@ -312,6 +312,32 @@
   })();
 
 
+  /* ---------- NCS song of the day: YouTube's player only loads once you press play ---------- */
+  (function () {
+    var box = $('ncs');
+    if (!box) return;
+    fetch('/api/ncs').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (s) {
+      if (!s || !/^[\w-]{11}$/.test(s.id)) return;   // no song: the card stays hidden
+      $('ncsTitle').textContent = s.title;
+      $('ncsArtist').textContent = s.artist;
+      $('ncsGenre').textContent = s.genre;
+      $('ncsLink').href = 'https://www.youtube.com/watch?v=' + s.id;
+      var name = s.artist + ' - ' + s.title, media = $('ncsMedia'), b = document.createElement('button');
+      b.type = 'button'; b.className = 'ncs-play';
+      b.setAttribute('aria-label', tr('Play ' + name, name + ' を再生'));
+      b.innerHTML = '<img src="' + esc(s.cover) + '" alt="" loading="lazy" decoding="async"><i aria-hidden="true"></i>';
+      b.addEventListener('click', function () {
+        var f = document.createElement('iframe');
+        f.src = 'https://www.youtube-nocookie.com/embed/' + s.id + '?autoplay=1&rel=0';
+        f.title = name; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+        f.referrerPolicy = 'strict-origin-when-cross-origin';   // YouTube refuses to play without it
+        media.replaceChildren(f); f.focus();
+      });
+      media.replaceChildren(b);
+      box.hidden = false;
+    });
+  })();
+
   /* ---------- from the blog: the three newest posts, once there are any ---------- */
   fetch('/blog/posts.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }).then(function (posts) {
     if (!posts || !posts.length) return;

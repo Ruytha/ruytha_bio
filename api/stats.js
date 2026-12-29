@@ -11,6 +11,7 @@
  */
 
 const { requireAuth } = require('../lib/auth');
+const ncs = require('../lib/ncs');
 
 // Only these pages can be counted, so nobody can fill the store with junk keys.
 const IDS = new Set(['afk-cine-cam']);
@@ -75,6 +76,7 @@ module.exports = async function handler(req, res) {
   if (String(req.query.id || '') === 'weekly') return weekly(req, res, url, token);
   if (String(req.query.id || '') === 'go') return go(req, res, url, token);
   if (String(req.query.id || '') === 'links') return links(req, res, url, token);
+  if (String(req.query.id || '') === 'ncs') return ncs(req, res, (commands) => pipe(url, token, commands));   // /api/ncs
 
   const id = String(req.query.id || '');
   if (!IDS.has(id)) {

@@ -5,6 +5,9 @@
   "rewrites": [
     { "source": "/", "has": [{ "type": "host", "value": "go.ruytha.dev" }], "destination": "/api/stats?id=go" },
     { "source": "/:slug", "has": [{ "type": "host", "value": "go.ruytha.dev" }], "destination": "/api/stats?id=go&s=:slug" },
+    { "source": "/api/ncs", "destination": "/api/stats?id=ncs" },
+    { "source": "/api/ncs/:date", "destination": "/api/stats?id=ncs&date=:date" },
+    { "source": "/api/ncs/:date/cover", "destination": "/api/stats?id=ncs&date=:date&cover=1" },
     { "source": "/api/auth-config", "destination": "/api/auth?config=1" },
     { "source": "/photos/:id", "destination": "/api/files?action=photo-page&id=:id" },
     { "source": "/blog/draft/:k", "destination": "/api/blog?action=draft&k=:k" },
